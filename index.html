@@ -10439,9 +10439,10 @@ const HG72M={ // je Muster: i(W,H) → Zustand, z(x,W,H,t,s) zeichnet ein Bild
     const E=at(p,d);x.fillStyle=`rgba(${HG72C.w},1)`;x.beginPath();x.arc(E[0],E[1],1.9,0,7);x.fill();x.fillStyle=`rgba(${HG72C.a},.22)`;x.beginPath();x.arc(E[0],E[1],7,0,7);x.fill()}}},
  waben:{i:()=>({a:[]}),z(x,W,H,t,s){hg72Bg(x,W,H);const r=30,hw=Math.sqrt(3)*r,vs=1.5*r,cols=Math.ceil(W/hw)+2,rows=Math.ceil(H/vs)+2,hex=(cx,cy,k)=>{for(let i=0;i<6;i++){const a=Math.PI/3*i+Math.PI/6,px=cx+r*k*Math.cos(a),py=cy+r*k*Math.sin(a);i?x.lineTo(px,py):x.moveTo(px,py)}x.closePath()},mp=(q,w)=>[q*hw+(w&1)*hw/2,w*vs];
    x.lineWidth=1;x.strokeStyle=`rgba(${HG72C.l},.22)`;x.beginPath();for(let w=-1;w<rows;w++)for(let q=-1;q<cols;q++){const[cx,cy]=mp(q,w);hex(cx,cy,.94)}x.stroke();
-   {const M=HG72P,w=Math.round(M.py/vs),q=Math.round((M.px-(w&1)*hw/2)/hw),z=q+','+w;if(M.px>-1e3&&z!==s.mz){s.mz=z;s.a.push({q,w,t0:t,c:HG72C.a,d:1.1,m:1})}}
+   {const M=HG72P;if(M.px<-1e3)s.fx=null;else if(s.fx==null){s.fx=M.px;s.fy=M.py}else{s.fx+=(M.px-s.fx)*.045;s.fy+=(M.py-s.fy)*.045} // Waben folgen verzögert
+    if(s.fx!=null){const w=Math.round(s.fy/vs),q=Math.round((s.fx-(w&1)*hw/2)/hw),z=q+','+w;if(z!==s.mz){s.mz=z;s.a.push({q,w,t0:t,c:HG72C.a,d:1.8,m:1})}}}
    if(s.a.length<18&&Math.random()<.06)s.a.push({q:Math.random()*cols|0,w:Math.random()*rows|0,t0:t,c:Math.random()<.75?HG72C.a:HG72C.c});
-   s.a.length>40&&s.a.splice(0,s.a.length-40);s.a=s.a.filter(h=>{const u=(t-h.t0)/(h.d||5);if(u>1)return false;const e=h.m?(1-u)**2:Math.sin(Math.PI*u),[cx,cy]=mp(h.q,h.w);x.fillStyle=`rgba(${h.c},${(.16*e).toFixed(3)})`;x.strokeStyle=`rgba(${h.c},${(.9*e).toFixed(3)})`;x.lineWidth=1.4;x.beginPath();hex(cx,cy,.94);x.fill();x.stroke();x.fillStyle=`rgba(${HG72C.w},${(.9*e).toFixed(3)})`;x.beginPath();x.arc(cx,cy,1.6,0,7);x.fill();return true})}}
+   s.a.length>40&&s.a.splice(0,s.a.length-40);s.a=s.a.filter(h=>{const u=(t-h.t0)/(h.d||5);if(u>1)return false;const e=h.m?(u<.3?Math.sin(u/.3*Math.PI/2):(1-(u-.3)/.7)**2):Math.sin(Math.PI*u),[cx,cy]=mp(h.q,h.w);x.fillStyle=`rgba(${h.c},${(.16*e).toFixed(3)})`;x.strokeStyle=`rgba(${h.c},${(.9*e).toFixed(3)})`;x.lineWidth=1.4;x.beginPath();hex(cx,cy,.94);x.fill();x.stroke();x.fillStyle=`rgba(${HG72C.w},${(.9*e).toFixed(3)})`;x.beginPath();x.arc(cx,cy,1.6,0,7);x.fill();return true})}}
 };
 function hg72Stopp(){cancelAnimationFrame(HG72S.raf);HG72S.raf=0;HG72S.ro?.disconnect();HG72S.ro=null;HG72S.el?.remove();HG72S.el=null;HG72S.k=''}
 function hg72Setzen(){ // aus dem Wrapper um render(): Ebene anlegen, wiederverwenden oder entfernen

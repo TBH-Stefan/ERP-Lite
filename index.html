@@ -10405,6 +10405,76 @@ button.h70.h70ok .h70f{background:rgba(255,255,255,.45)}
 body.a70h #app{animation:a70in .4s ease-out}
 @keyframes a70in{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.sk70 *,#pr70,#pr70 *{animation:none!important;transition:none!important}}`;document.head.append(st)}
+/* Anzeigedichte der Listen (P73, erw.dichte, Standard aus, Block vor start()): wie Outlook „Anzeigedichte“ Kompakt | Gemütlich (= bisheriges Aussehen) | Geräumig, je Gerät erp-dichte ('k'|'r', fehlt = Gemütlich);
+   body.d73-k / body.d73-r (dichteSetzen() aus Wrapper um render()), wirkt auf Listen über tabelle() (table[data-tab], nicht Positionen), Kunde › Projekt (.kpl, P44) und Karten am Handy (.kkl .kk);
+   Knopf button.d73 neben der Überschrift jeder Listenansicht → MENUE.dichte, ACT.dichte. Nur Darstellung, keine Daten. */
+erwPlus({k:'dichte',std:false,p:'Anzeigedichte (P73)',l:'Anzeigedichte der Listen wählbar (wie Outlook)',info:'Neben der Überschrift jeder Liste (Verkauf, Einkauf, Projekte, Kontakte, Artikel …) steht ein Knopf „Anzeigedichte“: Kompakt = mehr Zeilen auf dem Bildschirm, Gemütlich = wie bisher, Geräumig = größere Zeilen mit mehr Abstand. Jedes Gerät merkt sich seine Wahl.'});
+const D73={k:'Kompakt',g:'Gemütlich',r:'Geräumig'},d73=()=>{const v=lsGet('erp-dichte');return erw('dichte')&&D73[v]&&v!=='g'?v:'g'};
+const D73_IC='<svg class="d73i" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.5h14M3 8.5h14M3 12.5h14M3 16.5h9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>';
+function dichteSetzen(){const b=document.body,v=DB?d73():'g';b.classList.toggle('d73-k',v==='k');b.classList.toggle('d73-r',v==='r');
+  const m=$('#main');if(!m||!DB||!erw('dichte')||m.querySelector('button.d73')||!m.querySelector('table[data-tab]:not(.pos),.kpl'))return;
+  const h=m.querySelector('h1');if(!h)return;h.insertAdjacentHTML('afterend',`<button class="s d73" data-act="${D73_T.matches?'dichtepop':'menue'}" data-m="dichte" title="Anzeigedichte: ${D73[v]}" aria-label="Anzeigedichte">${D73_IC}</button>`)}
+{const r0=render;render=function(...a){const x=r0.apply(this,a);dichteSetzen();return x}}
+MENUE.dichte=()=>Object.entries(D73).map(([k,l])=>({l,ic:d73()===k?'✓':'',act:'dichte',d:{v:k}}));
+if(typeof EB_K==='object')EB_K.dichte='ansicht';
+const d73Setzen=v=>{lsSet('erp-dichte',v==='g'?null:v);render()};
+queueMicrotask(()=>Object.assign(ACT,{dichte:el=>typeof d73Wahl==='function'?d73Wahl(el):d73Setzen(el.dataset.v)}));
+{const st=document.createElement('style');st.textContent=`button.d73{margin-left:8px;padding:3px 6px;line-height:0;vertical-align:middle;color:var(--mut)}button.d73:hover{color:var(--acc,#0f6cbd)}.d73i{width:16px;height:16px}
+body.d73-k #main :not(.kkl)>table[data-tab]:not(.pos)>*>tr>:is(th,td){padding-top:2px;padding-bottom:2px;font-size:13px}
+body.d73-k #main .kpb td{padding-top:3px;padding-bottom:3px;font-size:13px}body.d73-k #main .kpk{padding-top:7px;padding-bottom:7px}body.d73-k #main .kpp>.kpk{padding-top:4px;padding-bottom:4px}
+body.d73-k #main :not(.kkl)>table[data-tab]:not(.pos)>tbody>tr>td:first-child{white-space:nowrap}@media(pointer:fine){body.d73-k #main :not(.kkl)>table[data-tab]:not(.pos) td button.s{padding:0 6px;min-height:0;line-height:18px}}
+body.d73-k #main .kkl .kk{padding-top:4px;padding-bottom:4px;min-height:36px;line-height:1.2}body.d73-k #main .kkl :is(.kku,.kkz){font-size:12px}
+body.d73-r #main :not(.kkl)>table[data-tab]:not(.pos)>*>tr>:is(th,td){padding-top:11px;padding-bottom:11px;font-size:14.5px}
+body.d73-r #main .kpb td{padding-top:12px;padding-bottom:12px;font-size:14.5px}body.d73-r #main .kpk{padding-top:16px;padding-bottom:16px}body.d73-r #main .kpp>.kpk{padding-top:12px;padding-bottom:12px}
+body.d73-r #main .kkl .kk{padding-top:14px;padding-bottom:14px;min-height:60px;line-height:1.5}`;document.head.append(st)}
+/* Anzeigedichte am Handy/iPad im iOS-Stil (P73, Wunsch Anwender 29.12.2026): Touch (D73_T) → Glas-Menü d73Pop(btn) (.pop.d73p, Milchglas, federt aus dem Knopf, Vorschau-Symbol je Stufe, Haken gleitet), ACT.dichtepop;
+   Umschalten mit weichem Übergang (body.d73an: Zeilenabstände gleiten, 0,35 s), nicht bei prefers-reduced-motion. PC unverändert (MENUE.dichte). */
+const D73_T=matchMedia('(pointer:coarse)'),D73_RM=matchMedia('(prefers-reduced-motion:reduce)');
+const d73Sym=v=>{const g={k:[4,7.5,11,14.5],g:[3.5,8,12.5,17],r:[4,10,16]}[v];return`<svg viewBox="0 0 20 20" aria-hidden="true">${g.map(y=>`<rect x="3" y="${y-1}" width="14" height="${v==='r'?3:2}" rx="1"/>`).join('')}</svg>`};
+function d73Pop(btn){closePop();const d=document.createElement('div'),a=d73(),r=btn.getBoundingClientRect(),cw=document.documentElement.clientWidth,w=Math.min(250,cw-24);
+  d.className='pop d73p';d.setAttribute('role','menu');d.style.width=w+'px';d.style.top=(r.bottom+scrollY+8)+'px';const lx=Math.max(12,Math.min(r.left,cw-w-12));d.style.left=lx+scrollX+'px';
+  d.style.transformOrigin=`${Math.round(r.left+r.width/2-lx)}px -8px`;
+  d.innerHTML=`<div class="d73h">Anzeigedichte</div><div class="d73l"><span class="d73m" style="--i:${Object.keys(D73).indexOf(a)}"></span>${Object.entries(D73).map(([k,l])=>`<button class="d73o${k===a?' on':''}" data-act="dichte" data-v="${k}" role="menuitemradio" aria-checked="${k===a}"><span class="d73s">${d73Sym(k)}</span><span class="d73t">${l}</span><span class="d73c">✓</span></button>`).join('')}</div>`;
+  document.body.appendChild(d);requestAnimationFrame(()=>d.classList.add('auf'))}
+queueMicrotask(()=>Object.assign(ACT,{dichtepop:el=>{if(document.querySelector('.d73p')){closePop();return}d73Pop(el)}}));
+function d73Wahl(el){const p=document.querySelector('.d73p'),v=el.dataset.v,an=!D73_RM.matches,los=()=>{if(an){document.body.classList.add('d73an');setTimeout(()=>document.body.classList.remove('d73an'),420)}closePop();d73Setzen(v)};
+  if(p&&an){p.querySelector('.d73m').style.setProperty('--i',Object.keys(D73).indexOf(v));p.querySelectorAll('.d73o').forEach(o=>o.classList.toggle('on',o.dataset.v===v));p.classList.add('zu');setTimeout(los,230)}else los()}
+{const st=document.createElement('style');st.textContent=`
+.d73p{position:absolute;z-index:1000;padding:6px;border-radius:22px;background:rgba(250,250,252,.72);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
+ border:1px solid rgba(255,255,255,.6);box-shadow:0 18px 50px rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.7);opacity:0;transform:scale(.55) translateY(-6px);
+ transition:transform .42s cubic-bezier(.32,1.4,.5,1),opacity .2s ease;font:15px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1c1c1e}
+.d73p.auf{opacity:1;transform:none}.d73p.zu{opacity:0;transform:scale(.85);transition:transform .22s cubic-bezier(.4,0,1,1) .05s,opacity .2s ease .05s}
+.d73h{font-size:12px;font-weight:600;color:rgba(60,60,67,.6);padding:6px 12px 4px;letter-spacing:.02em}
+.d73l{position:relative;display:flex;flex-direction:column}
+.d73m{position:absolute;left:0;right:0;top:0;height:46px;border-radius:16px;background:rgba(0,122,255,.12);transform:translateY(calc(var(--i)*46px));transition:transform .38s cubic-bezier(.32,1.3,.5,1)}
+.d73o{position:relative;display:flex;align-items:center;gap:12px;height:46px;min-height:0;padding:0 12px;border:0;background:none;border-radius:16px;font:inherit;color:inherit;text-align:left;box-shadow:none}
+.d73o:active{transform:scale(.97)}.d73o{transition:transform .15s}
+.d73s{width:30px;height:30px;border-radius:9px;background:rgba(118,118,128,.14);display:flex;align-items:center;justify-content:center;flex:none}.d73s svg{width:18px;height:18px;fill:currentColor;opacity:.75}
+.d73o.on .d73s{background:#007aff;color:#fff}.d73o.on .d73s svg{opacity:1}
+.d73t{flex:1}.d73c{color:#007aff;font-weight:600;opacity:0;transform:scale(.4);transition:opacity .2s,transform .32s cubic-bezier(.32,1.6,.5,1)}.d73o.on .d73c{opacity:1;transform:none}.d73c :is(svg,.i53){color:#007aff!important;fill:currentColor}body.dunkel .d73c :is(svg,.i53){color:#0a84ff!important}
+body.dunkel .d73p{background:rgba(44,44,46,.72);border-color:rgba(255,255,255,.12);color:#f2f2f7;box-shadow:0 18px 50px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08)}
+body.dunkel .d73h{color:rgba(235,235,245,.6)}body.dunkel .d73m{background:rgba(10,132,255,.25)}body.dunkel .d73s{background:rgba(118,118,128,.3)}body.dunkel .d73o.on .d73s{background:#0a84ff}
+@media(pointer:coarse){button.d73{border-radius:50%;width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:rgba(118,118,128,.12);border:0;color:inherit;transition:transform .15s}button.d73:active{transform:scale(.9)}.d73i{width:19px;height:19px}}
+body.d73an #main :is(table[data-tab]>*>tr>*,.kpb td,.kpk,.kkl .kk){transition:padding .35s cubic-bezier(.32,1.1,.5,1),font-size .35s ease,min-height .35s ease}
+@media(prefers-reduced-motion:reduce){.d73p,.d73p *,body.d73an #main *{transition:none!important}}`;document.head.append(st)}
+/* Ruhiger Zeilenanfang (P73, erw.listeRuhig, Standard ein – Wunsch Anwender 29.12.2026): Zähler der zugehörigen Belege (button.grpk) und Projekt-Etikett (projektName) stehen nicht mehr am Zeilenanfang,
+   sondern klein rechts in der letzten Zelle (span.r73); am Handy in der Karte rechts (.kkf.r73k). Nur Darstellung, nach jedem render() über ruhigSetzen(). */
+erwPlus({k:'listeRuhig',std:true,p:'Anzeigedichte (P73)',l:'Zähler und Projekt-Etikett klein am Zeilenende',info:'In Verkauf und Einkauf stehen der Zähler der zugehörigen Belege (z. B. +3) und das Etikett für den Projektnamen nicht mehr am Anfang der Zeile, sondern klein und dezent rechts. So beginnen alle Zeilen an derselben Stelle.'});
+if(typeof EB_K==='object')EB_K.listeRuhig='ansicht';
+function ruhigSetzen(){const m=$('#main');if(!m||!DB||!erw('listeRuhig'))return;
+  const kn=td=>[...td.querySelectorAll(':scope>button.grpk,:scope>button[onclick*="projektName("]')];
+  for(const k of m.querySelectorAll('table[data-tab] button[onclick="grpAuf(\'*\')"]')){const c=k.closest('.card'),sp=k.parentElement,kv=k.closest('tr.kkv');if(!c||c.previousElementSibling?.classList.contains('r73a'))continue; // Alle auf/zu: beschriftet über der Liste statt + / − im Tabellenkopf
+    const ch=d=>`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    c.insertAdjacentHTML('beforebegin',`<div class="r73a"><span class="mut">Zugehörige Belege:</span><button class="s" onclick="grpAuf('*')">${ch('M4 6l4 4 4-4')}Alle aufklappen</button><button class="s" onclick="grpAuf('-')">${ch('M4 10l4-4 4 4')}Alle zuklappen</button></div>`);if(kv)kv.remove();else sp?.remove()}
+  for(const tr of m.querySelectorAll('table[data-tab]>tbody>tr')){const tds=tr.children,z=tr.closest('.kkl');if(tds.length<2&&!z)continue;
+    if(z){const f=tr.querySelector('.kkf'),v=f?.querySelector('.kkvz'),b=v?[...v.querySelectorAll('button.grpk,button[onclick*="projektName("]')]:[],ziel=f?.querySelector('.kkz')||f?.querySelector('.kku');if(b.length&&ziel){const s=document.createElement('span');s.className='r73 r73h';s.append(...b);ziel.append(s);if(!v.textContent.trim()&&!v.querySelector('input,button'))v.remove()}continue}
+    const b=kn(tds[0]);if(!b.length)continue;const s=document.createElement('span');s.className='r73';s.append(...b);tds[tds.length-1].append(s)}}
+{const r0=render;render=function(...a){const x=r0.apply(this,a);ruhigSetzen();return x}}
+{const st=document.createElement('style');st.textContent=`.r73{display:inline-flex;gap:3px;white-space:nowrap;float:right}.r73 button.s{font-size:11px;line-height:16px;padding:0 6px;min-height:0;min-width:0;border-radius:9px;color:var(--mut);background:transparent;border-color:var(--line)}
+.r73 button.s:hover{color:var(--acc,#0f6cbd);border-color:currentColor}.r73 svg{width:12px;height:12px}
+.r73a{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 6px;font-size:13px}.r73a button.s{display:inline-flex;align-items:center;gap:5px;font-size:13px;padding:3px 10px;border-radius:6px}.r73a svg{width:14px;height:14px}.r73a button.s:hover{color:var(--acc,#0f6cbd)}
+@media(max-width:760px){.r73a>.mut{display:none}.r73a button.s{font-size:14px!important;min-height:34px!important;height:auto!important;padding:0 12px!important;border-radius:17px!important}}
+.r73.r73h{float:none;margin-left:8px;vertical-align:1px}.r73 button.s{height:auto!important;min-height:0!important;min-width:0!important}.r73.r73h button.s{font-size:12px!important;line-height:20px!important;padding:0 8px!important;border-radius:10px!important}`;document.head.append(st)}
 /* ---------- Abwicklung im Blick (P71, Paket „Abwicklung im Blick (P71)“, Schalter über erwPlus(), alle Standard aus; Idee aus kalkuel.at) ----------
    Teil 1 erw.tlBeleg – Timeline der Belegkette oben im Beleg (tlHTML(b) nach der Kopfleiste in V.beleg): tlKette(b) (Wurzel über vorgaengerId/stornoVon, alle Nachfolger,
    dazu gleicher Auftrag; nur der Bereich des Belegs, im Einkauf derselbe Lieferant; ohne Storno und ersetzte Angebote), Stufen TL_V/TL_E {k,l,t:[Belegarten],m (immer zeigen)},
@@ -10559,6 +10629,33 @@ const su74=SU_HLW;SU_HLW=(s,w)=>{const L=su74(s,w);if(!erw('tippfehler'))return 
 const vEinst74=V.einstellungen;V.einstellungen=()=>{const h=vEinst74();return erw('tippfehler')&&!ES_IDX?h.replace('<span id="esn"></span>',`<select id="estf" class="s" title="Mindest-Übereinstimmung bei Tippfehlern" aria-label="Mindest-Übereinstimmung bei Tippfehlern">${TF_P.map(v=>`<option value="${v}"${v===tfProz()?' selected':''}>≈ ${v} %</option>`).join('')}</select><span id="esn"></span>`):h};
 document.addEventListener('change',e=>{if(e.target.id!=='estf')return;e.stopPropagation();localStorage.setItem('erp-tipp',e.target.value);TF_C.clear();esZaehl(esLauf(esW(ESQ),true))},true);
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'#estf{flex:0 0 auto;width:auto;font-size:13px;padding:4px 6px}@media(max-width:760px){#esu{flex-wrap:wrap}#esu>#esn{order:1;flex:1 0 55%;margin-top:0}#estf{order:2;font-size:16px;margin-left:auto}}'}));
+/* Anzeigedichte mit mehr Inhalt (P73, Wunsch Anwender 29.12.2026, nur mit erw.dichte): Geräumig zeigt unter jeder Zeile eine Vorschau wie Outlook (vzSetzen() aus Wrapper um render()):
+   Beleg (auch Auftrag) vzBeleg(), Kontakt vzKontakt(), Artikel vzArtikel(); Tabelle → tr.d73z nach der Zeile (gleicher Klick), Handy-Karte → div.d73v in .kk. Nur Anzeige aus vorhandenen Daten. */
+const vzT=(s,n=110)=>{const t=String(s||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1)+'…':t};
+const vzP=(l,w)=>w?`<span class="vzp"><span class="vzl">${l}</span> ${esc(w)}</span>`:'';
+function vzBeleg(b){if(!b)return'';const t=T[b.typ]||{},pp=(b.pos||[]).filter(p=>(p.bez||'').trim()&&!p.gruppe),prj=b.projekt||kpPrj(prjRoot(b));
+  const pos=pp.length?pp.slice(0,3).map(p=>vzT(p.bez,40)).join(', ')+(pp.length>3?` und ${pp.length-3} weitere`:''):'';
+  let z='';if(t.re&&b.fest&&!b.storno){const o=offen(b);if(Math.abs(o)>0.005){const f=b.datum&&+b.zahlungsziel?new Date(Date.parse(b.datum)+(+b.zahlungsziel)*864e5).toISOString().slice(0,10):'';z=`offen € ${fmt(o)}${f?`, fällig ${dAT(f)}`:''}`}else z='bezahlt'}
+  const an=(b.anhaenge||[]).length;
+  return[vzP('Projekt',document.querySelector('#main .kpl,#main tr.prjz')?'':prj),vzP('Text',b.kopf&&(VZ_KH[vzT(b.kopf)]||0)<3?vzT(b.kopf,80):''),vzP('Positionen',pos)].join('')+`<br>`+[vzP('Zahlung',z),vzP('Anhänge',an?String(an):''),vzP('Bearbeiter',b.bearbeiter||''),vzP('Geändert',b.geaendert?dAT(String(b.geaendert)):'')].join('')}
+function vzKontakt(k){if(!k)return'';const adr=[k.strasse,[k.plz,k.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  const bs=DB.belege.filter(b=>b.kontaktId===k.id),op=sum(bs.filter(b=>typeof zahlOffen==='function'&&zahlOffen(b)),offen),lz=bs.reduce((m,b)=>b.datum>m.datum?b:m,{datum:''});
+  const nt=(DB.notizen||[]).find(n=>n.kontaktId===k.id&&n.fix);
+  return[vzP('Adresse',adr),vzP('Telefon',k.tel),vzP('E-Mail',k.email)].join('')+`<br>`+[vzP('Belege',bs.length?String(bs.length):''),vzP('Letzter',lz.datum?`${T[lz.typ]?.bez||''} ${lz.nr||''} vom ${dAT(lz.datum)}`.trim():''),vzP('Notiz',nt?vzT(nt.text,70):'')].join('')}
+function vzArtikel(a){if(!a)return'';const lf=(a.lieferanten||[]).map(l=>kontakt(l.kontaktId)?.name).filter(Boolean).slice(0,2).join(', '),bs=bestand(a.id);
+  return[vzP('Gruppe',a.gruppe?GR.pfad(a.gruppe):''),vzP('Lieferant',lf),vzP('Bestand',a.lager||bs.menge?`${String(bs.menge).replace('.',',')} ${a.einheit||''}`.trim():'')].join('')+`<br>`+[vzP('Text',vzT(a.lang||a.text,120))].join('')}
+const VZ_A={beleg:id=>vzBeleg(beleg(id)),auftrag:id=>vzBeleg(beleg(id)),kontakt:id=>vzKontakt(kontakt(id)),artikel:id=>vzArtikel(artikel(id))};
+let VZ_KH={}; // Kopftexte, die in mindestens drei Belegen gleich sind (Standardtext), zeigt die Vorschau nicht
+function vzSetzen(){const m=$('#main');if(!m||!DB||d73()!=='r')return;VZ_KH={};for(const b of DB.belege)if(b.kopf){const t=vzT(b.kopf);VZ_KH[t]=(VZ_KH[t]||0)+1}
+  m.querySelectorAll('tr[onclick^="nav(\'"]').forEach(tr=>{if(tr.closest('table.pos')||tr.dataset.vz)return;const x=/^nav\('([a-z]+)\/([^']+)'\)/.exec(tr.getAttribute('onclick'));const f=x&&VZ_A[x[1]];if(!f)return;
+    tr.dataset.vz=1;let h;try{h=f(x[2])}catch(e){return}h=h.replace(/^<br>|<br>$/g,'').replace(/^<br>/,'');if(!h.replace(/<br>/g,'').trim())return;
+    const kk=tr.querySelector('.kk');if(kk){kk.insertAdjacentHTML('beforeend',`<div class="d73v">${h}</div>`);return}
+    const tds=[...tr.children];if(tds.length<2)return;const eins=tds[0].offsetWidth<48;tr.classList.add('d73q');
+    tr.insertAdjacentHTML('afterend',`<tr class="d73z" onclick="${tr.getAttribute('onclick')}">${eins?'<td></td>':''}<td colspan="${tds.length-(eins?1:0)}"><div class="d73v">${h}</div></td></tr>`)})}
+{const r0=render;render=function(...a){const x=r0.apply(this,a);vzSetzen();return x}}
+{const st=document.createElement('style');st.textContent=`.d73v{font-size:12.5px;line-height:1.5;color:var(--mut);white-space:normal;max-width:1100px}.d73v .vzp{margin-right:16px;display:inline-block}.d73v .vzl{font-size:11px;color:#8a8886}
+#main tr.d73q>td{border-bottom:0!important;padding-bottom:2px!important}#main tr.d73z>td{border-top:0!important;padding-top:0!important;padding-bottom:12px!important}#main tr.d73z{cursor:pointer}#main tr.d73q:hover+tr.d73z{background:#ebf3fc}body.dunkel #main tr.d73q:hover+tr.d73z{background:#26323f}
+.kkl .kk .d73v{margin-top:6px;font-size:12px}.kkl .kk .d73v .vzp{margin-right:10px}body.dunkel .d73v .vzl{color:#a19f9d}`;document.head.append(st)}
 start();
 </script>
 </body>

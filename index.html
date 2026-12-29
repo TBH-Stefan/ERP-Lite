@@ -10656,6 +10656,98 @@ function vzSetzen(){const m=$('#main');if(!m||!DB||d73()!=='r')return;VZ_KH={};f
 {const st=document.createElement('style');st.textContent=`.d73v{font-size:12.5px;line-height:1.5;color:var(--mut);white-space:normal;max-width:1100px}.d73v .vzp{margin-right:16px;display:inline-block}.d73v .vzl{font-size:11px;color:#8a8886}
 #main tr.d73q>td{border-bottom:0!important;padding-bottom:2px!important}#main tr.d73z>td{border-top:0!important;padding-top:0!important;padding-bottom:12px!important}#main tr.d73z{cursor:pointer}#main tr.d73q:hover+tr.d73z{background:#ebf3fc}body.dunkel #main tr.d73q:hover+tr.d73z{background:#26323f}
 .kkl .kk .d73v{margin-top:6px;font-size:12px}.kkl .kk .d73v .vzp{margin-right:10px}body.dunkel .d73v .vzl{color:#a19f9d}`;document.head.append(st)}
+/* Dashboard (P80, erw.dash80, Standard aus, Wunsch Anwender 29.12.2026; Aufbau nach Vorlage kalkül, Farben TBH): Wrapper (zuletzt) um V.dash – „Überblick“ heißt „Dashboard“ (d80Namen() nach render()),
+   Kopf mit Jahr UI.d80J und Zeitraum UI.d80P ('j'|'12m'|'q1'…'q4'|'m01'…'m12', je Gerät erp-d80p) → d80Z() {von,bis,t,z,g: Raster m|w|d}; Kacheln Umsätze/Ausgaben/Gewinn netto aus ckW()/ckSum() wie das Cockpit
+   (Pop-ups LIVE.ck mit d80Z), Ausstehende Rechnungen d80Offen() (RE_V abgeschlossen, offen, nach Fälligkeit), Geldfluss netto d80Fluss(Z) (Zahlungen der Belege ohne USt-Anteil, manuelle Buchungen über Bank/Kasse
+   ohne USt/VSt, Privat und UVA) als Ring d80Ring() und Verlauf d80Kurve(); darunter das bisherige Cockpit auf Wunsch (UI.d80M, erp-d80m). Farben nur über Variablen in .d80 (hell/dunkel). */
+erwPlus({k:'dash80',std:false,p:'Dashboard (P80)',l:'Dashboard statt Überblick',info:'Die Startübersicht heißt „Dashboard“: oben rechts Jahr und Zeitraum (jährlich, letzte 12 Monate, Quartal, Monat), darunter Umsätze, Ausgaben und Gewinn netto, die ausstehenden Rechnungen nach Fälligkeit (überfällige rot), der Geldfluss netto als Ring (Eingang, Ausgang, Differenz) und als Verlauf. Kacheln antippen zeigt die Details. Die bisherigen Kennzahlen des Cockpits lassen sich unten mit „Weitere Kennzahlen“ einblenden. Aus = Überblick wie bisher.'});
+if(typeof EB_K==='object')EB_K.dash80='ansicht';
+UI.d80J=isoD().slice(0,4);UI.d80P=lsGet('erp-d80p')||'j';UI.d80M=lsGet('erp-d80m')==='1';
+const d80Ende=(J,m)=>new Date(Date.UTC(+J,m,0)).toISOString().slice(0,10);
+function d80Z(){const J=UI.d80J||isoD().slice(0,4),p=UI.d80P||'j';
+  if(p==='12m')return{...ckZeit('12m'),g:'m'};
+  if(p[0]==='q'){const q=+p[1]||1;return{von:`${J}-${pad2(q*3-2)}-01`,bis:d80Ende(J,q*3),t:`Q${q} ${J}`,z:'quartal',g:'w'}}
+  if(p[0]==='m'){const m=+p.slice(1)||1;return{von:`${J}-${pad2(m)}-01`,bis:d80Ende(J,m),t:`${MONATE[m-1]} ${J}`,z:'monat',g:'d'}}
+  return{von:J+'-01-01',bis:J+'-12-31',t:J,z:'jahr',g:'m'}}
+function d80Fluss(Z){const M=FB().map,G=[M.bank,M.kassa],E=[],in_=d=>d&&d>=Z.von&&d<=Z.bis;
+  for(const b of DB.belege){const t=T[b.typ];if(!b.fest||!t?.re||!(b.zahlungen||[]).length||t.b!=='V'&&b.storno)continue;const s=summen(b),f=s.brutto?1-(s.steuer||0)/s.brutto:1,g=t.b==='V'&&b.typ!=='GS'?1:-1;
+    for(const z of b.zahlungen){if(z.art==='Verrechnung'||!in_(z.datum))continue;const n=g*(+z.betrag||0)*f;E.push({d:z.datum,e:n>0?n:0,a:n<0?-n:0})}}
+  for(const m of FB().buchungen||[]){if(m.uva||!in_(m.datum))continue;const so=G.includes(m.soll),ha=G.includes(m.haben);if(so===ha)continue;const x=so?m.haben:m.soll;if(x===M.vst||x===M.ust||String(x)[0]==='9')continue;
+    const n=(+m.betrag||0)/(m.stArt?1+(+m.satz||0)/100:1);E.push({d:m.datum,e:so?n:0,a:ha?n:0})}
+  return E}
+function d80Raster(Z,E){const B=[],ix={};let k=0;
+  if(Z.g==='m'){const[y,m]=Z.von.slice(0,7).split('-').map(Number),e=Z.bis.slice(0,7);for(let i=0;i<24;i++){const d=new Date(Date.UTC(y,m-1+i,1)),key=`${d.getUTCFullYear()}-${pad2(d.getUTCMonth()+1)}`;if(key>e)break;ix[key]=B.length;B.push({l:ckML(key),t:`${MONATE[+key.slice(5)-1]} ${key.slice(0,4)}`,e:0,a:0})}
+    for(const x of E){const i=ix[x.d.slice(0,7)];if(i!=null){B[i].e+=x.e;B[i].a+=x.a}}}
+  else{const n=ckTage(Z.von,Z.bis)+1,w=Z.g==='w'?7:1;for(let i=0;i<n;i+=w){const d=addDays(Z.von,i),b=w>1?addDays(Z.von,Math.min(n-1,i+w-1)):d;B.push({l:dAT(d).slice(0,6),t:w>1?`${dAT(d)} – ${dAT(b)}`:dAT(d),e:0,a:0})}
+    for(const x of E){const i=Math.floor(ckTage(Z.von,x.d)/w);if(B[i]){B[i].e+=x.e;B[i].a+=x.a}}}
+  return B}
+const d80Max=v=>{if(v<=0)return 1;const p=10**Math.floor(Math.log10(v/4)),s=v/4/p;return 4*p*(s<=1?1:s<=2?2:s<=2.5?2.5:s<=5?5:10)};
+function d80Kurve(B){const H=HANDY.matches,W=H?360:1000,Hh=H?190:250,L=H?52:74,R=10,O=12,U=24,mx=d80Max(Math.max(0,...B.map(b=>Math.max(b.e,b.a)))),n=B.length,
+  X=i=>n<2?L+(W-L-R)/2:L+i*(W-L-R)/(n-1),Y=v=>O+(Hh-O-U)*(1-v/mx),df=ckDefs();let o='';
+  for(let i=0;i<=4;i++){const v=mx*i/4,y=Y(v).toFixed(1);o+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" class="d80gl${i?'':' d800'}"/><text x="${L-8}" y="${(+y+4).toFixed(1)}" text-anchor="end" class="cka">${H?ckK(v):fmt(v)+' €'}</text>`}
+  const st=Math.max(1,Math.ceil(n/(H?6:12)));B.forEach((b,i)=>{if(i%st===0)o+=`<text x="${X(i).toFixed(1)}" y="${Hh-6}" text-anchor="middle" class="cka">${esc(b.l)}</text>`});
+  for(const[k,c]of[['a','var(--d80a)'],['e','var(--d80e)']]){const P=B.map((b,i)=>[X(i),Y(b[k])]);if(!P.length)continue;const p=ckGlatt(P);
+    o+=`<path d="${p}L${P[P.length-1][0].toFixed(1)} ${Y(0).toFixed(1)}L${P[0][0].toFixed(1)} ${Y(0).toFixed(1)}Z" fill="${df.gr(c,.22,.02)}" stroke="none"/><path d="${p}" class="d80li" style="stroke:${c}"/>`;
+    if(n<=40)o+=P.map(q=>`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${H?2.5:3}" class="d80pt" style="stroke:${c}"/>`).join('')}
+  const bw=n<2?W-L-R:(W-L-R)/(n-1);B.forEach((b,i)=>{o+=`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${O}" width="${bw.toFixed(1)}" height="${Hh-O-U}" fill="transparent"><title>${esc(b.t)}: Geldeingang ${fmt(b.e)} €, Geldausgang ${fmt(b.a)} €</title></rect>`});
+  return`<svg class="d80sv" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Geldfluss im Verlauf">${df.h()}${o}</svg>`}
+function d80Ring(e,a){const s=e+a,R=80,U=2*Math.PI*R,SW=14,gap=s&&e&&a?6:0;let o=s?'':`<circle r="${R}" cx="100" cy="100" fill="none" class="d80rk" stroke-width="${SW}"/>`,pos=0;
+  for(const[v,c,l]of[[a,'var(--d80a)','Geldausgang'],[e,'var(--d80e)','Geldeingang']]){if(!s||v<=0)continue;const len=U*v/s;o+=`<circle r="${R}" cx="100" cy="100" fill="none" stroke="${c}" stroke-width="${SW}" stroke-dasharray="${Math.max(.5,len-gap)} ${U}" stroke-dashoffset="${-pos}" transform="rotate(-90 100 100)"><title>${l}: ${fmt(v)} € (${pct(v/s)})</title></circle>`;pos+=len}
+  const d=r2(e-a);return`<svg class="d80rg" viewBox="0 0 200 200" role="img" aria-label="Geldfluss">${o}<text x="100" y="88" text-anchor="middle" class="d80rt1">Differenz</text><text x="100" y="116" text-anchor="middle" class="d80rt2${d<0?' err':''}">${fmt(d)} €</text></svg>`}
+const d80Offen=()=>DB.belege.filter(b=>RE_V.includes(b.typ)&&b.fest&&!b.storno&&offen(b)>0.005).sort((a,b)=>faellig(a).localeCompare(faellig(b))||String(a.nr).localeCompare(String(b.nr)));
+function d80Jahre(){const s=new Set([isoD().slice(0,4),UI.d80J]);for(const b of DB.belege)if(b.datum)s.add(b.datum.slice(0,4));return[...s].filter(j=>/^\d{4}$/.test(j)).sort().reverse()}
+function d80Kopf(){const p=UI.d80P,o=(v,l)=>`<option value="${v}"${p===v?' selected':''}>${l}</option>`;
+  return`<div class="bar dkopf d80kopf"><h1 style="margin:0">Dashboard</h1><span class="sp"></span><span class="d80w"><select data-d80="j" aria-label="Jahr" title="Jahr"${p==='12m'?' disabled':''}>${d80Jahre().map(j=>`<option${j===UI.d80J?' selected':''}>${j}</option>`).join('')}</select>
+  <select data-d80="p" aria-label="Zeitraum" title="Zeitraum">${o('j','Jährlich')}${o('12m','Letzte 12 Monate')}<optgroup label="Quartal">${[1,2,3,4].map(q=>o('q'+q,'Quartal '+q)).join('')}</optgroup><optgroup label="Monat">${MONATE.map((m,i)=>o('m'+pad2(i+1),m)).join('')}</optgroup></select></span>${typeof ckBerKn==='function'?ckBerKn():''}</div>`}
+function d80Seite(){const Z=d80Z(),{W,pf}=ckW(),P=ckSum(W,Z),VJ=ckSum(W,ckVJ(Z)),E=d80Fluss(Z),se=r2(sum(E,x=>x.e)),sa=r2(sum(E,x=>x.a)),h=isoD(),OF=d80Offen(),N=5,
+    vj=v=>v?` · Vorjahr ${fmt(v)} €`:'',kach=(k,cls,t,w,u,ti)=>`<div class="d80t ${cls}" data-act="lpop" data-lp="ck" data-k="${k}" role="button" tabindex="0" title="${ti}"><h3>${t}</h3><div class="d80z">${w}</div><small>${u}</small></div>`,
+    zt=Z.z==='jahr'?'im Jahr '+esc(Z.t):Z.z==='12m'?'der letzten 12 Monate':'im '+esc(Z.t),ml=typeof mlAn==='function'&&mlAn(),zoa=erw('zeitOhneA')&&typeof zoaL==='function'?zoaL().length:0;
+  const zeile=b=>{const ue=faellig(b)<h,nm=b.adresse?.name||kName(b.kontaktId);return`<div class="d80r${ue?' ue':''}" role="link" tabindex="0" onclick="nav('beleg/${b.id}')"><span class="d80ri">📄</span><div class="d80rt"><b>${esc(bNr(b))} (${esc(nm)})</b><span>${ue?`Diese Rechnung ist seit dem ${dAT(faellig(b))} überfällig.`:`Diese Rechnung ist bis zum ${dAT(faellig(b))} fällig.`}</span></div><div class="d80ra">Ausständig: ${fmt(offen(b))} € (brutto)</div><span class="d80rl">Rechnung ansehen →</span></div>`};
+  return`${d80Kopf()}
+  ${ml?'':`${!S().firma.name?'<div class="hint">Bitte zuerst unter <a href="#/einstellungen">Einstellungen</a> die Firmendaten erfassen.</div>':''}${sichDash()}${archDash()}${vollDash()}${zoa?`<p class="hint zoah"><a href="#/zeiten">⏱ ${zoa} ${zoa===1?'Zeit':'Zeiten'} ohne Auftrag</a> – bitte einem Auftrag zuordnen.</p>`:''}`}
+  <div class="d80${ckAn()}">
+  <div class="d80k">${kach('ums','d80u','Umsätze (netto)',fmt(P.u)+' €','Im ausgewählten Zeitraum'+vj(VJ.u),'Umsatz aus abgeschlossenen Rechnungen – für Details antippen')}${kach('kost','d80a','Ausgaben (netto)',fmt(-P.kost)+' €','Im ausgewählten Zeitraum'+vj(-VJ.kost),'Material, Personal'+(pf?'':' (kalkulatorisch aus den Zeiten)')+' und laufende Kosten – für Details antippen')}${kach('erg','d80g','Gewinn (netto)',`<span class="${P.erg<0?'err':'ok'}">${fmt(P.erg)} €</span>`,'Gewinn im ausgewählten Zeitraum'+vj(VJ.erg),'Umsatz − Ausgaben, vereinfacht ohne Finanzerfolg und Steuern – für Details antippen')}</div>
+  <div class="d80m"><section class="d80c"><h2>Ausstehende Rechnungen${OF.length?` <span class="d80n">${OF.length}</span>`:''}</h2><div class="d80b">${OF.length?OF.slice(0,N).map(zeile).join('')+(OF.length>N?`<a class="d80al" href="javascript:void 0" onclick="zuListe('V','','offenRe')">Alle ${OF.length} offenen Rechnungen →</a>`:''):'<p class="mut">Keine ausstehenden Rechnungen.</p>'}</div></section>
+  <section class="d80c"><h2>Geldfluss (netto) ${zt} <span class="d80i" title="Zahlungen im Zeitraum ohne Umsatzsteuer: Eingänge auf Rechnungen, Ausgänge für Eingangsrechnungen und Buchungen über Bank und Kasse (z. B. laufende Kosten, Löhne). Privat und Umsatzsteuer-Zahlungen zählen nicht.">ⓘ</span></h2><div class="d80b d80rb">${se||sa?d80Ring(se,sa):'<p class="mut">Keine Zahlungen im Zeitraum.</p>'}<div class="ckl d80lg"><span><i style="background:var(--d80a)"></i>Geldausgang <b>${fmt(sa)} €</b></span><span><i style="background:var(--d80e)"></i>Geldeingang <b>${fmt(se)} €</b></span></div></div></section></div>
+  <section class="d80c d80v"><h2>Geldfluss im Verlauf (netto) ${zt}</h2><div class="d80b"><div class="ckl d80lg"><span><i style="background:var(--d80e)"></i>Geldeingang</span><span><i style="background:var(--d80a)"></i>Geldausgang</span></div>${d80Kurve(d80Raster(Z,E))}</div></section>
+  ${erw('cockpit')?`<button class="d80mb" data-act="d80mehr" aria-expanded="${UI.d80M}">${UI.d80M?'▾':'▸'} Weitere Kennzahlen</button>${UI.d80M?`<div class="bar d80mk"><span class="sp"></span>${ckCfgKn()}</div>${ckFeld(Z,'dash')}`:''}`:''}
+  </div>`}
+{const d0=V.dash;V.dash=(...x)=>DB&&erw('dash80')?d80Seite():d0(...x)}
+{const l0=LIVE.ck;LIVE.ck=el=>{if(!DB||!erw('dash80')||!el.closest?.('.d80'))return l0(el);const k=el.dataset.k,Z=d80Z();livePop(`${CK_T[k]||''} · ${esc(Z.t)}`,()=>`<div class="ck ckp${ckKl()}${ckLive()?' cklive':''}">${ckPop(k,Z)}</div>`,{breit:true});const b=document.querySelector('.modal.live .mbox');if(b)b.style.maxWidth='980px'}}
+queueMicrotask(()=>Object.assign(ACT,{d80mehr:()=>{UI.d80M=!UI.d80M;lsSet('erp-d80m',UI.d80M?'1':'0');render()}}));
+document.addEventListener('change',e=>{const s=e.target;if(!s?.dataset?.d80)return;if(s.dataset.d80==='j')UI.d80J=s.value;else{UI.d80P=s.value;lsSet('erp-d80p',s.value)}CK_ZW=true;render()});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target?.classList?.contains('d80r')){e.preventDefault();e.target.click()}});
+function d80Namen(){const an=!!DB&&erw('dash80'),[v,z]=an?['Überblick','Dashboard']:['Dashboard','Überblick'];
+  for(const a of document.querySelectorAll('nav a[data-n="dash"],#tabl a,#nfo a,#nfo .nfz,.topbar a.home,nav a.logo')){if(a.title===v)a.title=z;const w=document.createTreeWalker(a,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())if(n.nodeValue.trim()===v)n.nodeValue=n.nodeValue.replace(v,z)}}
+{const r0=render;render=function(...a){const x=r0.apply(this,a);try{d80Namen()}catch(e){}return x}}
+{const st=document.createElement('style');st.textContent=`.d80{--d80e:#1a3044;--d80a:#e5ba60;--d80ut:#1a3044;--d80uf:#fff;--d80at:#e5ba60;--d80af:#132738;--d80lk:#7a5a1a;--d80ln:rgba(0,0,0,.08)}
+body.dunkel .d80{--d80e:#8ea3b8;--d80a:#e5ba60;--d80ut:#1a3044;--d80uf:#fff;--d80at:#e5ba60;--d80af:#132738;--d80lk:#e5ba60;--d80ln:rgba(255,255,255,.1)}
+.d80kopf{flex-wrap:wrap;gap:8px}.d80w{display:inline-flex;gap:8px}.d80w select{min-width:0;width:auto}
+.d80k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 12px}
+.d80t{border-radius:8px;padding:14px 20px 12px;cursor:pointer;min-width:0;display:flex;flex-direction:column;background:var(--card);box-shadow:0 1.6px 3.6px rgba(0,0,0,.13),0 .3px .9px rgba(0,0,0,.11);transition:box-shadow .15s}
+.d80t:hover,.d80t:focus-visible{outline:none;box-shadow:0 6.4px 14.4px rgba(0,0,0,.16),0 1.2px 3.6px rgba(0,0,0,.12)}
+.d80t h3{margin:0;padding:0 0 10px;font-size:14px;font-weight:600;border-bottom:1px solid var(--d80ln)}.d80t .d80z{font-size:30px;font-weight:600;letter-spacing:-.3px;line-height:1.2;padding:16px 0 14px;border-bottom:1px solid var(--d80ln);overflow-wrap:anywhere}
+.d80t small{display:block;padding-top:10px;font-size:12.5px;color:var(--mut);white-space:normal}.d80t .ok{color:var(--ok)}.d80t .err{color:var(--err)}
+.d80u{background:var(--d80ut);color:var(--d80uf);--d80ln:rgba(255,255,255,.22)}.d80u small{color:rgba(255,255,255,.78)}
+.d80a{background:var(--d80at);color:var(--d80af);--d80ln:rgba(19,39,56,.18)}.d80a small{color:var(--d80af);opacity:.78}
+body.dunkel .d80u{box-shadow:0 0 0 1px rgba(255,255,255,.12),0 1.6px 3.6px rgba(0,0,0,.5)}body.dunkel .d80g{box-shadow:0 0 0 1px rgba(255,255,255,.06),0 1.6px 3.6px rgba(0,0,0,.5)}
+.d80m{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:12px;margin:0 0 12px}
+.d80c{background:var(--card);border-radius:8px;box-shadow:0 1.6px 3.6px rgba(0,0,0,.13),0 .3px .9px rgba(0,0,0,.11);min-width:0;display:flex;flex-direction:column}body.dunkel .d80c{box-shadow:0 0 0 1px rgba(255,255,255,.06),0 1.6px 3.6px rgba(0,0,0,.5)}
+.d80c>h2{margin:0;padding:14px 20px;font-size:15px;font-weight:600;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}.d80b{padding:6px 20px 14px;flex:1}
+.d80n{font-size:12px;font-weight:600;background:var(--bg);color:var(--mut);border-radius:10px;padding:1px 8px}.d80i{color:var(--mut);font-weight:400;cursor:help}
+.d80r{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;gap:6px 16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}.d80r:last-of-type{border-bottom:0}
+.d80r:hover .d80rl,.d80r:focus-visible .d80rl{text-decoration:underline}.d80r:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.d80ri{color:var(--mut);font-size:18px;line-height:1}
+.d80rt{min-width:0;display:flex;flex-direction:column;gap:2px}.d80rt b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.d80rt span{font-size:13px;white-space:normal}.d80r.ue .d80rt,.d80r.ue .d80ri{color:var(--err)}
+.d80ra{font-size:13px;white-space:nowrap;text-align:right}.d80rl{color:var(--d80lk);font-size:13px;font-weight:600;white-space:nowrap}.d80al{display:inline-block;margin-top:10px;color:var(--d80lk);font-weight:600;font-size:13px}
+.d80rb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}.d80rg{width:min(230px,100%);height:auto;display:block}.d80rg .d80rk{stroke:var(--line)}
+.d80rt1{font-size:13px;font-weight:600;fill:var(--ink)}.d80rt2{font-size:21px;font-weight:600;fill:var(--ink)}.d80rt2.err{fill:var(--err)}.d80lg{justify-content:center;font-size:12.5px}.d80v .d80lg{justify-content:flex-start;margin:4px 0 6px}
+.d80sv{width:100%;height:auto;display:block;overflow:visible}.d80gl{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4}.d80gl.d800{stroke-dasharray:none}.d80li{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}.d80pt{fill:var(--card);stroke-width:2}
+.d80mb{margin:4px 0 12px;background:none;border:0;padding:6px 2px;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer;box-shadow:none}.d80mb:hover{color:var(--acc)}.d80mk{margin:0 0 8px}
+.d80.ckan .d80li{stroke-dasharray:1;stroke-dashoffset:1;animation:d80l 1s ease-out forwards}.d80.ckan .d80rg circle[stroke-dasharray]{animation:d80f .8s ease-out}@keyframes d80l{to{stroke-dashoffset:0}}@keyframes d80f{from{opacity:0}}
+@media(max-width:1100px){.d80t .d80z{font-size:24px}.d80m{grid-template-columns:minmax(0,1fr) minmax(0,.9fr)}.d80r{grid-template-columns:22px minmax(0,1fr) auto}.d80rl{display:none}}
+@media(max-width:900px){.d80m{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.d80kopf h1{flex:1 1 auto}.d80kopf .sp{display:none}.d80w{order:3;flex:1 1 100%;min-width:0}.d80w select{flex:1;min-width:0}.d80k{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.d80k>.d80g{grid-column:1/-1}.d80t{padding:12px 14px 10px}.d80t .d80z{font-size:20px;padding:10px 0 8px}.d80t small{font-size:12px}
+.d80c>h2{padding:12px 14px;font-size:14px}.d80b{padding:4px 14px 12px}.d80r{grid-template-columns:22px minmax(0,1fr);gap:2px 12px}.d80ra{grid-column:2;text-align:left}}`;document.head.append(st)}
 start();
 </script>
 </body>

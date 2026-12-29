@@ -9556,7 +9556,7 @@ let NS_T=0;
 function nsAn(){try{return!!DB&&!!erw('navPin')}catch(e){return false}}
 function nsFest(){try{return localStorage.getItem('erp-navpin')!=='0'}catch(e){return true}}
 function nsAuf(x){clearTimeout(NS_T);document.body.classList.toggle('ns68o',!!x&&document.body.classList.contains('ns68z'));nsKn();if(typeof nbGriff==='function')nbGriff()}
-const NS_SVG='<svg class="nsi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="nsn"><path class="nsk" d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/><path d="M12 17v5"/></g><g class="nsm"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></g></svg><i class="nsp"></i>';
+const NS_SVG='<svg class="nsi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="nsn"><path class="nsk" d="M9.2 3.5h5.6M10 3.5v5.2l-2.6 3.6h9.2L14 8.7V3.5"/><path d="M12 12.3v8.2"/></g><g class="nsm"><path d="M5 7h14"/><path d="M5 12h14"/><path d="M5 17h14"/></g></svg><i class="nsp"></i>';
 function nsKn(){const k=$('#nsk');if(!k)return;const z=document.body.classList.contains('ns68z'),o=document.body.classList.contains('ns68o');
   if(!k.querySelector('svg.nsi'))k.innerHTML=NS_SVG; // Nadel und ☰ als ein Bild, Wechsel animiert (Stil wie P70)
   const zu=z&&!o,neu=k.classList.contains('an')!==!z;k.classList.toggle('an',!z);k.classList.toggle('zu',zu);
@@ -9583,9 +9583,9 @@ window.addEventListener('resize',()=>{if(document.body.classList.contains('loade
 #nsk{position:absolute;top:15px;right:8px;z-index:4;width:32px;height:32px;padding:0;display:flex;flex-shrink:0;align-items:center;justify-content:center;background:none;border:1px solid transparent;border-radius:4px;color:#c8d0de;font-size:16px;line-height:1;cursor:pointer;min-height:0!important;min-width:0!important;box-sizing:border-box}
 #nsk:hover{background:rgba(255,255,255,.1);color:#fff}#nsk:focus-visible{border-color:#4f8ff7;outline:0}#nsk.an{color:#fff}#nsk:active{transform:scale(.9)}#nsk{transition:transform .12s,background .15s,color .15s}
 #nsk .nsi{overflow:visible}#nsk .nsn,#nsk .nsm path{transform-box:fill-box;transform-origin:50% 50%;transition:transform .32s cubic-bezier(.34,1.56,.64,1),opacity .2s}
-#nsk .nsn{transform-origin:50% 100%;transform:rotate(40deg)}#nsk .nsk{fill:currentColor;fill-opacity:0;transition:fill-opacity .25s}#nsk.an .nsn{transform:none}#nsk.an .nsk{fill-opacity:.95}
+#nsk .nsn{transform-origin:50% 100%;transform:rotate(40deg)}#nsk .nsk{fill:currentColor;fill-opacity:0;transition:fill-opacity .25s}#nsk.an .nsn{transform:none}#nsk.an .nsk{fill-opacity:.22}
 #nsk .nsm path{opacity:0;transform:scaleX(.2)}#nsk.zu .nsn{opacity:0;transform:rotate(80deg) scale(.4)}#nsk.zu .nsm path{opacity:1;transform:none}#nsk.zu .nsm path:nth-child(2){transition-delay:.04s}#nsk.zu .nsm path:nth-child(3){transition-delay:.08s}
-#nsk .nsp{position:absolute;left:50%;bottom:3px;width:14px;height:2px;margin-left:-7px;border-radius:2px;background:#4f8ff7;transform:scaleX(0);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}#nsk.an .nsp{transform:none}
+#nsk .nsp{position:absolute;left:50%;bottom:4px;width:8px;height:1.5px;margin-left:-4px;border-radius:2px;background:#4f8ff7;transform:scaleX(0);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}#nsk.an .nsp{transform:none}
 #nsk.puls.an .nsn{animation:nsEin .45s cubic-bezier(.34,1.56,.64,1)}@keyframes nsEin{0%{transform:translateY(-5px) rotate(40deg)}60%{transform:translateY(1px)}100%{transform:none}}
 @media(prefers-reduced-motion:reduce){#nsk,#nsk *{transition:none!important;animation:none!important}}nav a.logo{padding-right:42px}
 body.ns68z nav{width:var(--ns68w)!important;overflow:hidden;transition:width .6s cubic-bezier(.4,0,.2,1),margin-right .6s cubic-bezier(.4,0,.2,1),box-shadow .6s}

@@ -10110,7 +10110,7 @@ V.kalender=()=>{if(!erw('kalender'))return`<h1>Kalender</h1><div class="card"><p
   return`<div class="kalw${H?'':' kalpc'}"><div class="kbar kalnav"><h1 class="kalh">Kalender</h1>${kT()?`<button class="p" data-act="ktneu" data-d="${u.t}">+ Neuer Termin</button>`:''}<button data-act="kalnav" data-x="0">Heute</button><span class="kalpf"><button class="kalbt" data-act="kalnav" data-x="-1" title="zurück" aria-label="zurück">‹</button><button class="kalbt" data-act="kalnav" data-x="1" title="weiter" aria-label="weiter">›</button></span><b class="kalti">${ti}</b><span class="sp"></span>
     ${M.length?`<select class="kalma" onchange="kU().ma=this.value;render()"><option value="">Alle Mitarbeiter</option>${M.map(m=>opt(m.id,m.name,u.ma)).join('')}</select>`:''}<span class="kals">${V5.map(([k,l])=>`<button class="${s===k?'on':''}" data-act="kalsicht" data-s="${k}">${l}</button>`).join('')}</span><button class="kalbt kzr" data-act="kalein" title="Einstellungen Kalender" aria-label="Einstellungen Kalender">⚙</button></div>
     <div class="kalb"><div class="kalc">${inh}${kLegende()}</div>${seite&&!H?`<aside class="kalsp">${seite}</aside>`:''}</div>${H?seite:''}</div>`};
-{const m=MODULE.find(x=>x.k==='auftraege'),v0=V.kalender;V.kalender=(...a)=>!m||mod(m.k)?v0(...a):modAusHTML(m)}
+{const v0=V.kalender;V.kalender=(...a)=>{const m=MODULE.find(x=>x.k==='kalender')||MODULE.find(x=>x.k==='auftraege');return!m||mod(m.k)?v0(...a):modAusHTML(m)}} // Modul Kalender (P75) bzw. Aufträge
 function kStreifen(d){const a=kMo(d),D=[0,1,2,3,4,5,6].map(i=>kPlus(a,i)),I=kIdx(a,D[6]); // Wochenleiste der Tagesansicht wie am iPhone (Tag antippen, Punkt = Einträge)
   return`<div class="kstr">${D.map((x,i)=>`<button type="button" class="${x===d?'ksel':''}${x===isoD()?' kheu':''}${kFt(x)?.a==='f'?' kft1':''}" data-act="ktag" data-d="${x}"><small>${KAL_WT[i]}</small><span class="kd">${+x.slice(8)}</span><span class="kalpk${I.t[x]||I.z[x]?' ja':''}"></span></button>`).join('')}</div>`}
 {let x0=null,y0=0;document.addEventListener('touchstart',e=>{const t=e.touches[0];x0=e.touches.length===1&&t.clientX>30&&e.target.closest?.('#main .kal,#main .kstr')?t.clientX:null;y0=t.clientY},{passive:true}); // Wischen links/rechts = blättern (nicht am Rand: Zurück-Geste P40)
@@ -10656,6 +10656,52 @@ function vzSetzen(){const m=$('#main');if(!m||!DB||d73()!=='r')return;VZ_KH={};f
 {const st=document.createElement('style');st.textContent=`.d73v{font-size:12.5px;line-height:1.5;color:var(--mut);white-space:normal;max-width:1100px}.d73v .vzp{margin-right:16px;display:inline-block}.d73v .vzl{font-size:11px;color:#8a8886}
 #main tr.d73q>td{border-bottom:0!important;padding-bottom:2px!important}#main tr.d73z>td{border-top:0!important;padding-top:0!important;padding-bottom:12px!important}#main tr.d73z{cursor:pointer}#main tr.d73q:hover+tr.d73z{background:#ebf3fc}body.dunkel #main tr.d73q:hover+tr.d73z{background:#26323f}
 .kkl .kk .d73v{margin-top:6px;font-size:12px}.kkl .kk .d73v .vzp{margin-right:10px}body.dunkel .d73v .vzl{color:#a19f9d}`;document.head.append(st)}
+/* Einstellungen ordnen (P75, erw.einstOrdnen, Standard aus, Block vor start()): drei Ebenen – Module (Admin), Funktionen (Admin, Karte „Erweiterungen“), „Meine Ansicht“ (jeder, je Gerät).
+   P75_FEST: Schalter fest ein (Haken ERW_X, Modul-Sperre über MOD_SW bleibt), in den Einstellungen ausgeblendet; P75_ANS: Darstellung je Gerät (localStorage erp-ans75, fehlt = S().erw), Karte p75Karte();
+   P75_MOD: zusätzliche Module (p75Sync() aus render(): fügt sie in MODULE ein bzw. nimmt sie heraus, MOD_SW umgehängt, Rechte erben vom Muttermodul `von`); gespeicherte Werte bleiben unverändert. */
+erwPlus({k:'einstOrdnen',std:false,p:'Einstellungen ordnen (P75)',l:'Einstellungen ordnen: Module, Funktionen, Meine Ansicht',info:'Ausgereifte Schalter sind fest eingebaut und verschwinden aus der Liste. Ganze Bereiche schaltet der Admin unter „Module“ (neu: Kalender, Regie, Projekte & Protokolle, Controlling; Teilfunktionen eines Moduls sind mit dem Modul an). Fachliche Funktionen bleiben unter „Erweiterungen“ (nur Admin). Reine Darstellung steht unter „Meine Ansicht“ und gilt je Gerät für jeden Benutzer.'});
+EB_K.einstOrdnen='ansicht';
+const P75_FEST=new Set(('snapshot duplikat unterschrift sicherung vollsicherung archiv liveCheck abmKnopf geraetLoeschen pe druckprofil strgP statuszeile gliederung scanPE abAbschluss '
+  +'kFilter lfNeu dublette ekRechnen artBild kontaktForm adrPruef ihHover scrollSperre baumHover kontext suche zuletzt tippfehler speicherLeiste einstSuche suEinst einstGruppen '
+  +'pfeile kontrast navPm navEinst navGrpStil listeRuhig kompakt kompaktBeleg ios appHandy tabLeiste ipad langDruck wischZurueck iosTeilen appOffline netStatus '
+  +'module benutzer geraetFilter dashLeer belegFilterKurz tlBeleg awZeit sqlExport '
+  // mit dem Modul an (Teilfunktionen)
+  +'schnell stoppuhr lfTermin lfListe lfVerkauf inventur kalender kalZeiten kalTermine kbVorlage kbDruck kbProjekt gkalk gkMerken gkLohn '
+  +'btb btbBild btbSig btbDruck btbVorschau btbZeit btbNrDatum regie regieForm mitarbeiter projekte prot protDruck awOP liquiditaet cockpit awGrafik ckBericht awProjekt').split(' '));
+const P75_ANS=[['Seitenleiste','navKlapp navKL navBreite navPin navFav'],['Kopf und Bildlauf','kopfScroll kopfKleben kopfFix statusBand'],['Listen','dichte kundeProjekt auftragKP kontaktSchlank'],
+  ['Beleg und PC','belegInfo tabs slTabs sfPc'],['Start und Übersicht','schnellStart sfOrdnen dashFlex ckFrei ckAnim'],['Farben','dunkel']].map(([t,k])=>[t,k.split(' ')]);
+const P75_ANI='aniSchalter aniHalten aniReiter aniLaden aniFortschritt aniMenue aniSuche'.split(' '),P75_ANSK=new Set([...P75_ANS.flatMap(x=>x[1]),...P75_ANI]);
+const P75_MOD=[{k:'kalender',ic:'📅',l:'Kalender',i:'Kalender mit Feiertagen, erfasste Zeiten, Termine und Einsätze, Outlook-Verbindung',n:['kalender'],von:'auftraege',sw:'kalender kalZeiten kalTermine kalO365'},
+  {k:'regie',ic:'📝',l:'Regie',i:'Regieberichte, Regiepreise, Regieanträge im Verkauf',n:[],von:'bau',sw:'regie regieForm regieAntrag'},
+  {k:'prot',ic:'📋',l:'Projekte & Protokolle',i:'Projektliste, Protokolle mit eigenen Vorlagen, Druck und E-Mail',n:['projekte','protokolle','protvorlagen'],von:'basis',sw:'projekte prot protDruck protArten'},
+  {k:'controlling',ic:'📊',l:'Controlling',i:'Cockpit in der Übersicht, Auswertungen mit Diagrammen, Bericht, Projekt-Nachkalkulation',n:[],von:'buch',sw:'cockpit awGrafik ckBericht ckAnim ckFrei awProjekt'}];
+const P75_SW={buch:'awOP liquiditaet mahnung',lager:'inventur'};
+const p75An=()=>!!DB?.settings?.erw?.einstOrdnen,p75LS=()=>{try{return JSON.parse(lsGet('erp-ans75')||'{}')}catch(e){return{}}};
+{const x0=ERW_X;ERW_X=(k,v)=>{if(k!=='einstOrdnen'&&p75An()){if(P75_FEST.has(k))v=true;else if(P75_ANSK.has(k)){const L=p75LS();if(k in L)v=L[k]}}return x0?x0(k,v):v}}
+const P75_SW0={...MOD_SW};let P75_IST=false;
+function p75Sync(){const an=p75An();if(an===P75_IST)return;P75_IST=an;const A=MODULE.find(m=>m.k==='auftraege');
+  for(const k in MOD_SW)delete MOD_SW[k];Object.assign(MOD_SW,P75_SW0);
+  if(an){const i=MODULE.findIndex(m=>m.k==='kalk');MODULE.splice(i<0?MODULE.length:i,0,P75_MOD[0]);MODULE.splice(MODULE.findIndex(m=>m.k==='bau')+1,0,P75_MOD[1],P75_MOD[2]);MODULE.push(P75_MOD[3]);
+    for(const m of P75_MOD)for(const k of m.sw.split(' '))MOD_SW[k]=m.k;for(const[m,s]of Object.entries(P75_SW))for(const k of s.split(' '))MOD_SW[k]=m;
+    if(A)A.n=A.n.filter(n=>n!=='kalender')}
+  else{for(const m of P75_MOD){const i=MODULE.indexOf(m);if(i>=0)MODULE.splice(i,1)}if(A&&!A.n.includes('kalender'))A.n.push('kalender')}}
+{const x0=MOD_X;MOD_X=k=>{const m=P75_MOD.find(x=>x.k===k);if(m){if(!p75An())return m.von==='basis'?(!x0||x0('basis')):mod(m.von);const g=bnGr();if(g&&!g.admin&&!g.r?.[k])return!x0||x0(m.von)}return!x0||x0(k)}}
+{const r0=render;render=function(...a){if(DB)p75Sync();return r0.apply(this,a)}}
+for(const v of['protokolle','projekte','protvorlagen','protokoll','projekt','protvorlage']){const v0=V[v];if(v0)V[v]=(...a)=>p75An()&&!mod('prot')?modAusHTML(P75_MOD[2]):v0(...a)}
+function p75Karte(){const L=p75LS(),z=k=>`<label class="chk" style="margin-top:6px"><input type="checkbox" data-act="ansicht75" data-k="${k}" ${erw(k)?'checked':''}> <span>${esc(ERW.find(x=>x.k===k)?.l||k)}${k in L?'':' <span class="mut">(wie bisher)</span>'}</span></label>`;
+  const ani=P75_ANI.every(k=>erw(k));
+  return akk('e-ans','Meine Ansicht',`<div class="card" id="ans75"><h2>Meine Ansicht</h2><p class="mut" style="margin-top:0">Nur Darstellung, gilt für dieses Gerät und darf von jedem Benutzer geändert werden.</p>
+  <div class="modl">${P75_ANS.map(([t,K])=>`<div><b>${esc(t)}</b>${K.filter(k=>!gerWeg(k)).map(z).join('')}</div>`).join('')}
+  <div><b>Animationen</b><label class="chk" style="margin-top:6px"><input type="checkbox" data-act="ansicht75" data-k="§ani" ${ani?'checked':''}> <span>Animationen (Schalter, Reiter, Menüs, Laden, Suche, Halten, Fortschritt)</span></label></div></div>
+  <div class="bar" style="margin-top:10px"><span class="sp"></span><button class="s" data-act="ansicht75std" ${Object.keys(L).length?'':'disabled'}>Wie für alle Geräte eingestellt</button></div></div>`,{zusatz:Object.keys(L).length?tag('angepasst','warn'):''})}
+Object.assign(ACT,{ansicht75:el=>{const L=p75LS(),k=el.dataset.k;for(const x of k==='§ani'?P75_ANI:[k])L[x]=!!el.checked;lsSet('erp-ans75',JSON.stringify(L));render()},
+  ansicht75std:()=>{lsSet('erp-ans75',null);render()}});
+EB_KARTE.push([/^e-ans\||\|Meine Ansicht/,'ansicht']);
+{const v0=V.einstellungen;V.einstellungen=(...x)=>{if(!DB||!p75An()||ES_IDX)return v0(...x);const t=document.createElement('template');t.innerHTML=v0(...x);const C=t.content;
+  for(const i of C.querySelectorAll('input[data-f^="erw."]')){const k=i.dataset.f.slice(4),l=i.closest('label');if(l&&(P75_FEST.has(k)||P75_ANSK.has(k)))l.classList.add('mweg')}
+  for(const l of C.querySelectorAll('label.mweg')){const c=l.closest('.egp')||l.closest('details')||l.parentElement;if(c&&c.id!=='erw'&&!c.querySelector('label:not(.mweg) input[data-f^="erw."]'))c.classList.add('mweg')}
+  const d=document.createElement('div');d.append(C);return d.innerHTML}}
+{const k0=modKarte;modKarte=function(...a){const h=k0.apply(this,a);return DB&&p75An()?h+p75Karte():h}}
 start();
 </script>
 </body>

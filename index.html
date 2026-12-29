@@ -10254,6 +10254,145 @@ queueMicrotask(()=>Object.assign(ACT,{
   kolneu:async()=>{if(KOL_F==='zustimmung'&&!(await kolTok())){if(confirm('Für Outlook ist eine einmalige Zustimmung („Kalender lesen und schreiben“) bei Microsoft nötig.\nJetzt anmelden und zustimmen?'))AUTH.login(' Calendars.ReadWrite');return}KOL_F='';for(const k in KOL)delete KOL[k];render()},
   kolo:el=>{const e=KOL_M[el.dataset.id];if(e?.link)window.open(e.link,'_blank','noopener')}}));
 queueMicrotask(()=>{const k0=ACT.kted;ACT.kted=el=>String(el.dataset.id||'').startsWith('o:')?ACT.kolo(el):k0(el)}); // Outlook-Termine: Klick öffnet Outlook im Web
+/* Animationen (P70, Paket „Animationen (P70)“, Schalter über erwPlus(), alle Standard aus; Bewegung kurz und ruhig wie Microsoft 365, bei „Bewegung reduzieren“ aus – außer Halten zum Bestätigen):
+   aniSchalter – Schalter verformt sich beim Umschalten (iPhone/iPad-Schalter, am PC Fluent-Schalter statt Häkchen bei label.chk außerhalb von Tabellen; neu gezeichnete Schalter über SQ70 wiedergefunden, Klasse .sq70).
+   aniHalten – dialog() mit gefahr (Abschließen, Sicherung wiederherstellen) und ACT.pkleer: Knopf gedrückt halten (A70_HMS), Balken .h70f füllt sich, Loslassen bricht ab; Tastatur Enter/Leertaste halten.
+   aniReiter – Segment-Knöpfe (A70_SEG): Markierung .seg70p gleitet vom alten zum neuen Reiter (SEG70, nach render() bzw. kurz nach dem Klick).
+   aniLaden – Platzhalter beim Laden aus OneDrive (odStart(), Merker erp-a70s, da vor dem Laden kein erw()), danach blendet #app ein (body.a70h).
+   aniFortschritt – der zuletzt angetippte Knopf (PR70.f) wird beim Hochladen (anhaengeHochladen) und bei der Vollsicherung zum Balken #pr70 mit Anzeige; ohne sichtbaren Knopf unten mittig.
+   aniMenue – menuePop(): Menü wächst aus dem auslösenden Knopf (transform-origin), nicht beim Blatt am Handy.
+   aniSuche – suPop() nach Tippen auf die Lupe (button.su): Suchfenster klappt aus der Lupe auf. */
+erwPlus({k:'aniSchalter',std:false,p:'Animationen (P70)',l:'Schalter verformen sich beim Umschalten',info:'Der Knopf eines Ein/Aus-Schalters wird beim Umschalten kurz breiter und gleitet auf die andere Seite. Am PC erscheinen Häkchen außerhalb von Tabellen dafür als Schalter im Office-365-Stil.'},
+  {k:'aniHalten',std:false,p:'Animationen (P70)',l:'Endgültige Schritte durch Gedrückthalten bestätigen',info:'„Endgültig abschließen“, „Sicherung wiederherstellen“ und „Papierkorb leeren“ lösen erst aus, wenn der Knopf gedrückt gehalten wird, bis sich der Balken gefüllt hat (gut 1 Sekunde). Loslassen bricht ab. Mit der Tastatur: Enter gedrückt halten.'},
+  {k:'aniReiter',std:false,p:'Animationen (P70)',l:'Markierung gleitet zum gewählten Reiter',info:'Bei Umschaltern wie Tag/Woche/Monat im Kalender, Zeitraum im Überblick oder Formular/Vorschau gleitet die Markierung zum gewählten Reiter.'},
+  {k:'aniLaden',std:false,p:'Animationen (P70)',l:'Platzhalter beim Laden',info:'Beim Laden der Daten aus dem OneDrive erscheinen graue Platzhalterflächen statt einer leeren Seite, danach blendet das Programm weich ein. Wirkt ab dem nächsten Start.'},
+  {k:'aniFortschritt',std:false,p:'Animationen (P70)',l:'Knopf wird beim Hochladen zum Fortschrittsbalken',info:'Beim Hochladen von Anhängen, Fotos und eingelesenen Belegen sowie bei der Vollsicherung wird der angetippte Knopf zum Balken mit Anzeige, wie weit es ist.'},
+  {k:'aniMenue',std:false,p:'Animationen (P70)',l:'Menüs öffnen sich aus dem Knopf',info:'⋯-Menüs und Rechtsklick-Menüs wachsen aus dem Knopf heraus, der sie geöffnet hat.'},
+  {k:'aniSuche',std:false,p:'Animationen (P70)',l:'Suchfeld klappt aus der Lupe auf',info:'Nach dem Tippen auf die Lupe öffnet sich das Suchfenster aus dem Lupensymbol heraus.'});
+queueMicrotask(()=>{if(typeof EB_K!=='undefined')for(const k of ['aniSchalter','aniHalten','aniReiter','aniLaden','aniFortschritt','aniMenue','aniSuche'])EB_K[k]='ansicht'});
+const A70_RM=matchMedia('(prefers-reduced-motion: reduce)'),A70_SEG='.seg,.kals',A70_HMS=1200;
+function a70(k,immer){try{return!!DB&&!!erw(k)&&(immer||!A70_RM.matches)}catch(e){return false}}
+function a70Sel(el){if(!el)return'';if(el.id)return'#'+CSS.escape(el.id);const a=[...el.attributes].filter(x=>/^data-/.test(x.name)&&x.value.length<80).map(x=>`[${x.name}="${CSS.escape(x.value)}"]`).join('');return a?el.tagName.toLowerCase()+a:''}
+let SQ70=null,SEG70=null,A70_SK='';
+document.addEventListener('change',e=>{const t=e.target;if(!t.matches?.('label.chk>input[type=checkbox]')||!a70('aniSchalter'))return;
+  t.classList.remove('sq70');void t.offsetWidth;t.classList.add('sq70');SQ70={s:a70Sel(t),c:t.checked,ts:Date.now()}},true);
+document.addEventListener('animationend',e=>{if(e.target.classList?.contains('sq70'))e.target.classList.remove('sq70')});
+function sq70Neu(){if(!SQ70||Date.now()-SQ70.ts>800)return;const s=SQ70.s;SQ70=null;let t=null;try{t=s&&document.querySelector(s)}catch(e){}
+  if(t&&t.checked===!!t.checked&&!t.classList.contains('sq70')){t.classList.add('sq70')}}
+document.addEventListener('click',e=>{const b=e.target.closest?.('button');const s=b?.closest(A70_SEG);if(!s||!a70('aniReiter'))return;const o=s.querySelector(':scope>button.on');if(!o||o===b)return;
+  SEG70={i:[...document.querySelectorAll(A70_SEG)].indexOf(s),x:o.offsetLeft,y:o.offsetTop,w:o.offsetWidth,h:o.offsetHeight,ts:Date.now()};setTimeout(seg70Lauf,40)},true);
+function seg70Lauf(){const z=SEG70;if(!z||Date.now()-z.ts>1500)return;const s=document.querySelectorAll(A70_SEG)[z.i],n=s?.querySelector(':scope>button.on');if(!n)return;SEG70=null;
+  if(n.offsetLeft===z.x&&n.offsetTop===z.y&&n.offsetWidth===z.w)return;const cs=getComputedStyle(n),p=document.createElement('span');p.className='seg70p';
+  p.style.cssText=`left:${z.x}px;top:${z.y}px;width:${z.w}px;height:${z.h}px;background:${cs.backgroundColor};border-radius:${cs.borderRadius};box-shadow:${cs.boxShadow}`;
+  const ob=[...s.children].find(x=>x.matches('button:not(.on)'));if(ob&&getComputedStyle(s).backgroundColor==='rgba(0, 0, 0, 0)')s.style.backgroundColor=getComputedStyle(ob).backgroundColor;s.classList.add('seg70a');s.prepend(p);
+  const a=p.animate([{left:z.x+'px',top:z.y+'px',width:z.w+'px',height:z.h+'px'},{left:n.offsetLeft+'px',top:n.offsetTop+'px',width:n.offsetWidth+'px',height:n.offsetHeight+'px'}],{duration:240,easing:'cubic-bezier(.33,0,.1,1)',fill:'forwards'});
+  a.onfinish=a.oncancel=()=>{p.remove();s.classList.remove('seg70a');s.style.backgroundColor=''}}
+/* Halten zum Bestätigen */
+function halten70(btn,ok){if(!btn||btn.classList.contains('h70'))return;const go=btn.onclick;btn.classList.add('h70');btn.innerHTML=`<span class="h70f"></span><span class="h70l">Halten: ${esc(ok)}</span>`;btn.title='Gedrückt halten, bis der Balken voll ist';
+  btn.closest('.mbox')?.querySelector('.bar')?.insertAdjacentHTML('beforebegin','<p class="h70t">Knopf gedrückt halten, bis der Balken voll ist – Loslassen bricht ab.</p>');
+  let an=null,fertig=false;const f=btn.querySelector('.h70f');
+  const los=()=>{if(fertig||btn.disabled||an)return;btn.classList.add('h70an');an=f.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:A70_HMS,easing:'linear',fill:'forwards'});
+    an.onfinish=()=>{fertig=true;btn.classList.remove('h70an');btn.classList.add('h70ok');setTimeout(()=>go?.call(btn),120)}};
+  const stop=()=>{if(fertig||!an)return;const a=an;an=null;btn.classList.remove('h70an');const p=+getComputedStyle(f).transform.split(',')[0].replace(/[^\d.]/g,'')||0;a.cancel();
+    f.animate([{transform:`scaleX(${p})`},{transform:'scaleX(0)'}],{duration:180,easing:'ease-out'})};
+  btn.onclick=e=>{e.preventDefault()};btn.addEventListener('contextmenu',e=>e.preventDefault());
+  btn.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();btn.setPointerCapture?.(e.pointerId);los()});
+  for(const t of ['pointerup','pointercancel','lostpointercapture'])btn.addEventListener(t,stop);
+  btn.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)los()}});
+  btn.addEventListener('keyup',e=>{if(e.key==='Enter'||e.key===' ')stop()});setTimeout(()=>{if(!btn.disabled)btn.focus()},0)}
+{const d0=dialog;dialog=function(o){const p=d0.apply(this,arguments);if(o?.gefahr&&a70('aniHalten',1)){const b=[...document.querySelectorAll('.modal #m-ok')].pop();halten70(b,o.ok||'OK')}return p}}
+queueMicrotask(()=>{const p0=ACT.pkleer;ACT.pkleer=async(...x)=>{const n=DB.papierkorb.length;if(!n||!a70('aniHalten',1))return p0(...x);
+  if(!await dialog({titel:'Papierkorb leeren',html:`<p style="margin-top:0">${n} ${n===1?'Eintrag wird':'Einträge werden'} <b>endgültig</b> gelöscht. Das kann nicht rückgängig gemacht werden.</p>`,ok:'Endgültig leeren',gefahr:true}))return;
+  const c0=window.confirm;window.confirm=()=>true;let r;try{r=p0(...x)}finally{window.confirm=c0}return r}});
+/* Platzhalter beim Laden */
+function sk70HTML(){const z=n=>Array.from({length:n},(_,i)=>`<div class="sk70z" style="width:${[92,78,85,64,88][i%5]}%"></div>`).join('');
+  return`<div class="sk70${lsGet('erp-a70s')==='d'?' dk':''}"><div class="sk70n">${z(9)}</div><div class="sk70m"><div class="sk70z sk70h"></div><div class="sk70g">${'<div class="sk70k"></div>'.repeat(4)}</div><div class="sk70c">${z(5)}</div><div class="sk70c">${z(4)}</div></div></div>`}
+{const o0=odStart;odStart=async function(...x){if(lsGet('erp-a70s')&&!A70_RM.matches){const s=$('#start');if(s&&!s.innerHTML.trim()){s.innerHTML=sk70HTML();s.style.display='block';A70_SK='1'}}return o0.apply(this,x)}}
+{const l0=laden;laden=function(...x){const r=l0.apply(this,x);if(A70_SK){A70_SK='';document.body.classList.add('a70h');setTimeout(()=>document.body.classList.remove('a70h'),500)}return r}}
+/* Knopf wird zum Fortschrittsbalken */
+const PR70={f:'',ts:0,n:0,i:0,lauf:0,txt:''};
+document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('button,label,a.btn');if(!b||b.closest('#pr70'))return;const inp=b.matches('label')?b.querySelector('input[type=file]'):null;
+  PR70.f=inp?a70Sel(inp):a70Sel(b);PR70.ts=Date.now()},true);
+function pr70El(){let el=null;try{el=PR70.f&&document.querySelector(PR70.f)}catch(e){}if(el?.matches('input'))el=el.closest('label')||(el.id&&document.querySelector(`label[for="${CSS.escape(el.id)}"]`));
+  if(!el||el.closest('.mpop')||!el.offsetWidth)return null;const r=el.getBoundingClientRect();return r.bottom<0||r.top>innerHeight?null:r}
+function pr70Zeigen(){let p=$('#pr70');if(!PR70.lauf){if(p&&!p.classList.contains('fertig'))p.remove();return}
+  if(!p){p=document.createElement('div');p.id='pr70';p.setAttribute('role','progressbar');p.innerHTML='<span class="pr70b"></span><span class="pr70t"></span>';document.body.append(p)}
+  const r=pr70El();p.classList.toggle('frei',!r);if(r)Object.assign(p.style,{left:r.left+'px',top:r.top+'px',width:Math.max(r.width,120)+'px',height:Math.max(r.height,30)+'px'});else Object.assign(p.style,{left:'',top:'',width:'',height:''});
+  const q=PR70.n?Math.min(1,PR70.i/PR70.n):0;p.classList.toggle('unb',!PR70.n||!PR70.i);p.querySelector('.pr70b').style.transform=`scaleX(${PR70.n&&PR70.i?q:1})`;
+  p.querySelector('.pr70t').textContent=PR70.n&&PR70.i?`${PR70.txt} ${Math.round(q*100)} %`:PR70.txt+' …';p.setAttribute('aria-valuenow',Math.round(q*100))}
+async function pr70(txt,n,fn,spaet){if(!a70('aniFortschritt')||PR70.lauf)return fn();if(Date.now()-PR70.ts>4000)PR70.f='';Object.assign(PR70,{lauf:1,n,i:0,txt});if(!spaet)pr70Zeigen(); /* spaet: erst bei der ersten Fortschrittsmeldung zeigen (Rückfrage davor) */
+  try{return await fn()}finally{PR70.lauf=0;PR70.i=PR70.n;const p=$('#pr70');if(p){p.classList.add('fertig');p.classList.remove('unb');p.querySelector('.pr70b').style.transform='scaleX(1)';p.querySelector('.pr70t').textContent='✓ Fertig';
+    setTimeout(()=>{p.classList.add('weg');setTimeout(()=>p.remove(),250)},800)}}}
+{const a0=anhaengeHochladen;anhaengeHochladen=function(b,files,...x){if(!files?.length)return a0.call(this,b,files,...x);
+  return pr70('Hochladen',files.length,async()=>{const S0=STORE,p0=S0.putFile;S0.putFile=async function(...y){const r=await p0.apply(this,y);if(PR70.lauf){PR70.i++;pr70Zeigen()}return r};
+    try{return await a0.call(this,b,files,...x)}finally{if(S0.putFile!==p0)S0.putFile=p0}})}}
+{const s0=saveState;saveState=function(t,...x){const r=s0.call(this,t,...x);const m=PR70.lauf&&/^Vollsicherung: (\d+)\/(\d+)/.exec(t||'');if(m){PR70.i=+m[1]-1;PR70.n=+m[2];pr70Zeigen()}return r}}
+{const v0=vollSicherung;vollSicherung=function(...x){return pr70('Vollsicherung',0,()=>v0.apply(this,x),1)}}
+addEventListener('scroll',()=>{if(PR70.lauf)pr70Zeigen()},{passive:true});
+/* Menü aus dem Knopf */
+{const m0=menuePop;menuePop=function(btn,...x){const r=m0.call(this,btn,...x);if(!a70('aniMenue'))return r;const d=[...document.querySelectorAll('.mpop')].pop();if(!d||d.classList.contains('unten'))return r;
+  try{const b=btn.getBoundingClientRect(),p=d.getBoundingClientRect(),ox=Math.max(0,Math.min(p.width,b.left+b.width/2-p.left)),oy=b.top+b.height/2<p.top?0:b.top>p.bottom?p.height:Math.max(0,Math.min(p.height,b.top+b.height/2-p.top));
+    d.style.transformOrigin=`${ox}px ${oy}px`;d.animate([{opacity:0,transform:'scale(.86)'},{opacity:1,transform:'scale(1)'}],{duration:170,easing:'cubic-bezier(.1,.9,.2,1)'})}catch(e){}return r}}
+/* Suchfeld aus der Lupe */
+let SU70=null;document.addEventListener('click',e=>{const b=e.target.closest?.('button.su');if(b)SU70={r:b.getBoundingClientRect(),ts:Date.now()}},true);
+{const p0=suPop;suPop=function(...x){const vor=document.querySelector('.modal.such'),r=p0.apply(this,x);const z=SU70;SU70=null;if(vor||!z||Date.now()-z.ts>800||!a70('aniSuche'))return r;
+  const d=document.querySelector('.modal.such'),m=d?.querySelector('.mbox');if(!m)return r;const q=m.getBoundingClientRect();if(!q.width)return r;
+  const dx=z.r.left+z.r.width/2-(q.left+q.width/2),dy=z.r.top+z.r.height/2-(q.top+Math.min(q.height,56)/2),sx=Math.max(.08,z.r.width/q.width);
+  m.style.transformOrigin=`50% ${Math.min(q.height,56)/2}px`;m.animate([{transform:`translate(${dx}px,${dy}px) scale(${sx},${Math.min(1,z.r.height/56)})`,opacity:.2,borderRadius:'999px'},{transform:'none',opacity:1}],{duration:280,easing:'cubic-bezier(.2,0,0,1)'});
+  d.animate([{backgroundColor:'rgba(0,0,0,0)'},{}],{duration:280});return r}}
+{const r0=render;render=function(...a){const x=r0.apply(this,a);const B=document.body;if(DB){const s=a70('aniSchalter'),t=a70('aniReiter');B.classList.toggle('a70s',s);B.classList.toggle('a70t',t);
+  const k=a70('aniLaden')?(B.classList.contains('dunkel')?'d':'1'):'';if(k!==(lsGet('erp-a70s')||''))lsSet('erp-a70s',k||null);if(s)sq70Neu();if(t)seg70Lauf();if(PR70.lauf)pr70Zeigen()}return x}}
+{const st=document.createElement('style');st.textContent=`
+body.a70s{--sw70:20px}
+@media(min-width:761px){body.a70s:not(.ipad) label.chk>input[type=checkbox]:not(table *){-webkit-appearance:none;appearance:none;flex:none;width:40px;height:20px;border-radius:10px;border:1px solid #616161;background:#fff;position:relative;margin:0 2px 0 0;cursor:pointer;transition:background .15s,border-color .15s;vertical-align:middle}
+ body.a70s:not(.ipad) label.chk>input[type=checkbox]:not(table *)::before{content:"";position:absolute;top:3px;left:3px;width:12px;height:12px;border-radius:6px;background:#424242;transition:transform .2s cubic-bezier(.33,0,.1,1)}
+ body.a70s:not(.ipad) label.chk>input[type=checkbox]:not(table *):hover{border-color:#242424}
+ body.a70s:not(.ipad) label.chk>input[type=checkbox]:not(table *):checked{background:var(--acc,#0f6cbd);border-color:var(--acc,#0f6cbd)}
+ body.a70s:not(.ipad) label.chk>input[type=checkbox]:not(table *):checked::before{background:#fff;transform:translateX(var(--sw70))}
+ body.a70s:not(.ipad) label.chk>input[type=checkbox]:not(table *):focus-visible{outline:2px solid var(--acc,#0f6cbd);outline-offset:2px}
+ body.a70s:not(.ipad) label.chk>input[type=checkbox]:not(table *):disabled{opacity:.45;cursor:default}}
+body.a70s label.chk>input[type=checkbox]:active::before{transform-origin:left center;transform:scaleX(1.3)}
+body.a70s label.chk>input[type=checkbox]:checked:active::before{transform-origin:right center;transform:translateX(var(--sw70)) scaleX(1.3)}
+body.a70s label.chk>input.sq70:checked::before{animation:on70 .3s cubic-bezier(.33,0,.1,1)}
+body.a70s label.chk>input.sq70:not(:checked)::before{animation:off70 .3s cubic-bezier(.33,0,.1,1)}
+@keyframes on70{0%{transform:translateX(0)}45%{transform:translateX(calc(var(--sw70)*.5)) scale(1.45,.85)}100%{transform:translateX(var(--sw70))}}
+@keyframes off70{0%{transform:translateX(var(--sw70))}45%{transform:translateX(calc(var(--sw70)*.5)) scale(1.45,.85)}100%{transform:translateX(0)}}
+body.a70t :is(${A70_SEG}){position:relative;isolation:isolate}
+.seg70p{position:absolute;z-index:-1;pointer-events:none}
+.seg70a>button.on{background:transparent!important;box-shadow:none!important}
+.seg70a>button{background-color:transparent!important}
+button.h70{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+.h70f{position:absolute;inset:0;background:rgba(255,255,255,.32);transform:scaleX(0);transform-origin:left center;pointer-events:none}
+button.h70:not(.gef) .h70f{background:rgba(15,108,189,.25)}
+.h70l{position:relative}
+button.h70.h70an{filter:brightness(.92)}
+button.h70.h70ok .h70f{background:rgba(255,255,255,.45)}
+.h70t{font-size:12px;color:var(--mut);margin:12px 0 -6px;text-align:right}
+#pr70{position:fixed;z-index:9000;border-radius:6px;background:var(--acc2,#ebf3fc);border:1px solid var(--acc,#0f6cbd);overflow:hidden;display:flex;align-items:center;justify-content:center;box-sizing:border-box;font-weight:600;font-size:13px;line-height:1.2;color:var(--acc,#0f6cbd);transition:left .2s,top .2s,width .2s,opacity .25s;animation:pr70in .22s ease-out;pointer-events:none}
+#pr70.frei{left:50%!important;transform:translateX(-50%);top:auto!important;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:min(320px,80vw)!important;height:36px!important;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+#pr70 .pr70b{position:absolute;inset:0;background:var(--acc,#0f6cbd);opacity:.22;transform-origin:left center;transition:transform .3s ease}
+#pr70.unb .pr70b{opacity:.16;background:linear-gradient(90deg,transparent,var(--acc,#0f6cbd),transparent);background-size:50% 100%;background-repeat:no-repeat;animation:pr70u 1.2s linear infinite}
+#pr70 .pr70t{position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
+#pr70.fertig{border-color:#107c10;color:#107c10}#pr70.fertig .pr70b{background:#107c10}#pr70.weg{opacity:0}
+@keyframes pr70in{from{opacity:0;clip-path:inset(0 50% 0 50% round 6px)}to{opacity:1;clip-path:inset(0 0 0 0 round 6px)}}
+@keyframes pr70u{from{background-position:-50% 0}to{background-position:150% 0}}
+.sk70{position:fixed;inset:0;display:flex;background:#faf9f8;z-index:5}
+.sk70n{width:220px;flex:none;background:var(--side,#1b2a41);padding:64px 16px 0;box-sizing:border-box}
+.sk70n .sk70z{background:rgba(255,255,255,.12);animation:none;height:12px;margin:0 0 16px}
+.sk70m{flex:1;padding:28px 32px;min-width:0}
+.sk70z{height:12px;border-radius:4px;margin:0 0 12px}
+.sk70h{height:22px;width:220px!important;margin-bottom:22px}
+.sk70g{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin-bottom:20px}
+.sk70k{height:96px;border-radius:8px}
+.sk70c{background:#fff;border:1px solid #edebe9;border-radius:8px;padding:18px;margin-bottom:16px}
+:is(.sk70m>.sk70z,.sk70k,.sk70c .sk70z){background:linear-gradient(90deg,#edebe9 25%,#f6f5f4 37%,#edebe9 63%);background-size:400% 100%;animation:sk70 1.3s ease infinite}
+.sk70.dk{background:#1f1f1f}.sk70.dk .sk70c{background:#292929;border-color:#3b3b3b}
+.sk70.dk :is(.sk70m>.sk70z,.sk70k,.sk70c .sk70z){background:linear-gradient(90deg,#333 25%,#3d3d3d 37%,#333 63%);background-size:400% 100%}
+@keyframes sk70{from{background-position:100% 0}to{background-position:0 0}}
+@media(max-width:760px){.sk70n{display:none}.sk70m{padding:calc(64px + env(safe-area-inset-top,0px)) 14px 0}.sk70g{grid-template-columns:1fr 1fr;gap:10px}.sk70k{height:72px}}
+body.a70h #app{animation:a70in .4s ease-out}
+@keyframes a70in{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.sk70 *,#pr70,#pr70 *{animation:none!important;transition:none!important}}`;document.head.append(st)}
 start();
 </script>
 </body>

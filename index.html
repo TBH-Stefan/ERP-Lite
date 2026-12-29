@@ -10445,6 +10445,19 @@ body.dunkel .d73h{color:rgba(235,235,245,.6)}body.dunkel .d73m{background:rgba(1
 @media(pointer:coarse){button.d73{border-radius:50%;width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:rgba(118,118,128,.12);border:0;color:inherit;transition:transform .15s}button.d73:active{transform:scale(.9)}.d73i{width:19px;height:19px}}
 body.d73an #main :is(table[data-tab]>*>tr>*,.kpb td,.kpk,.kkl .kk){transition:padding .35s cubic-bezier(.32,1.1,.5,1),font-size .35s ease,min-height .35s ease}
 @media(prefers-reduced-motion:reduce){.d73p,.d73p *,body.d73an #main *{transition:none!important}}`;document.head.append(st)}
+/* Ruhiger Zeilenanfang (P73, erw.listeRuhig, Standard ein – Wunsch Anwender 29.12.2026): Zähler der zugehörigen Belege (button.grpk) und Projekt-Etikett (projektName) stehen nicht mehr am Zeilenanfang,
+   sondern klein rechts in der letzten Zelle (span.r73); am Handy in der Karte rechts (.kkf.r73k). Nur Darstellung, nach jedem render() über ruhigSetzen(). */
+erwPlus({k:'listeRuhig',std:true,p:'Anzeigedichte (P73)',l:'Zähler und Projekt-Etikett klein am Zeilenende',info:'In Verkauf und Einkauf stehen der Zähler der zugehörigen Belege (z. B. +3) und das Etikett für den Projektnamen nicht mehr am Anfang der Zeile, sondern klein und dezent rechts. So beginnen alle Zeilen an derselben Stelle.'});
+if(typeof EB_K==='object')EB_K.listeRuhig='ansicht';
+function ruhigSetzen(){const m=$('#main');if(!m||!DB||!erw('listeRuhig'))return;
+  const kn=td=>[...td.querySelectorAll(':scope>button.grpk,:scope>button[onclick*="projektName("]')];
+  for(const tr of m.querySelectorAll('table[data-tab]>tbody>tr')){const tds=tr.children,z=tr.closest('.kkl');if(tds.length<2&&!z)continue;
+    if(z){const f=tr.querySelector('.kkf'),v=f?.querySelector('.kkvz'),b=v?[...v.querySelectorAll('button.grpk,button[onclick*="projektName("]')]:[],ziel=f?.querySelector('.kkz')||f?.querySelector('.kku');if(b.length&&ziel){const s=document.createElement('span');s.className='r73 r73h';s.append(...b);ziel.append(s);if(!v.textContent.trim()&&!v.querySelector('input,button'))v.remove()}continue}
+    const b=kn(tds[0]);if(!b.length)continue;const s=document.createElement('span');s.className='r73';s.append(...b);tds[tds.length-1].append(s)}}
+{const r0=render;render=function(...a){const x=r0.apply(this,a);ruhigSetzen();return x}}
+{const st=document.createElement('style');st.textContent=`.r73{display:inline-flex;gap:3px;white-space:nowrap;float:right}.r73 button.s{font-size:11px;line-height:16px;padding:0 6px;min-height:0;min-width:0;border-radius:9px;color:var(--mut);background:transparent;border-color:var(--line)}
+.r73 button.s:hover{color:var(--acc,#0f6cbd);border-color:currentColor}.r73 svg{width:12px;height:12px}
+.r73.r73h{float:none;margin-left:8px;vertical-align:1px}.r73 button.s{height:auto!important;min-height:0!important;min-width:0!important}.r73.r73h button.s{font-size:12px!important;line-height:20px!important;padding:0 8px!important;border-radius:10px!important}`;document.head.append(st)}
 start();
 </script>
 </body>

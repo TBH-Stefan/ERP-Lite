@@ -10414,7 +10414,7 @@ function tfPasst(t,w){let m=1;for(const x of w){if(t.includes(x))continue;const 
   SU_PASST=(h,w)=>{if(!erw('tippfehler'))return su0(h,w);const n=esN(h),v=w.map(esN);return su0(h,w)?1:tfPasst(n,v)}}
 const vEinst74=V.einstellungen;V.einstellungen=()=>{const h=vEinst74();return erw('tippfehler')&&!ES_IDX?h.replace('<span id="esn"></span>',`<select id="estf" class="s" title="Mindest-Übereinstimmung bei Tippfehlern" aria-label="Mindest-Übereinstimmung bei Tippfehlern">${TF_P.map(v=>`<option value="${v}"${v===tfProz()?' selected':''}>≈ ${v} %</option>`).join('')}</select><span id="esn"></span>`):h};
 document.addEventListener('change',e=>{if(e.target.id!=='estf')return;e.stopPropagation();localStorage.setItem('erp-tipp',e.target.value);TF_C.clear();esZaehl(esLauf(esW(ESQ),true))},true);
-document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'#estf{flex:0 0 auto;width:auto;font-size:13px;padding:4px 6px}'}));
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'#estf{flex:0 0 auto;width:auto;font-size:13px;padding:4px 6px}@media(max-width:760px){#esu{flex-wrap:wrap}#esu>#esn{order:1;flex:1 0 55%;margin-top:0}#estf{order:2;font-size:16px;margin-left:auto}}'}));
 start();
 </script>
 </body>

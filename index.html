@@ -8540,7 +8540,7 @@ let MOD_X=null;const modAn=()=>!!(DB?.settings?.erw?.module??ERW_STD.module),mod
 const modAus=()=>MODULE.filter(m=>!mod(m.k)),ebAus=b=>{const L=MODULE.filter(m=>m.eb?.includes(b));return L.length>0&&L.every(m=>!mod(m.k))};
 {const x0=ERW_X;ERW_X=(k,v)=>{v=x0?x0(k,v):v;return v&&(!(k in MOD_SW)||mod(MOD_SW[k]))}}
 const modAusHTML=m=>`<h1>${m.ic} ${esc(m.l)}</h1><div class="card"><p>Das Modul „${esc(m.l)}“ ist ausgeschaltet. Gespeicherte Daten bleiben erhalten.</p><div class="bar"><a class="btn" href="#/einstellungen">Einstellungen → Module</a></div></div>`;
-for(const m of MODULE)for(const v of new Set(m.n.map(n=>n.split('/')[0]))){const v0=V[v];if(!v0||v==='belege')continue;V[v]=(...a)=>mod(m.k)?v0(...a):modAusHTML(m)}
+for(const m of MODULE)for(const v of new Set(m.n.map(n=>n.split('/')[0]))){const v0=V[v];if(!v0||v==='belege')continue;V[v]=(...a)=>{const x=MODULE.find(y=>y.n.some(n=>n.split('/')[0]===v))||m;return mod(x.k)?v0(...a):modAusHTML(x)}} // Modul zur Laufzeit (P75 verschiebt Ansichten)
 {const v0=V.belege;V.belege=(bereich='V',...a)=>{const m=MODULE.find(x=>x.k===(bereich==='E'?'einkauf':'verkauf'));return mod(m.k)?v0(bereich,...a):modAusHTML(m)}}
 {const s0=suIndex;suIndex=function(...a){const E=s0.apply(this,a),g=new Set(modAus().flatMap(m=>m.su||[]));return g.size?E.filter(e=>!g.has(e.g)):E}}
 {const r0=render;render=function(...a){const x=r0.apply(this,a),aus=new Set(modAus().flatMap(m=>m.n));
@@ -10672,22 +10672,21 @@ const P75_ANS=[['Seitenleiste','navKlapp navKL navBreite navPin navFav'],['Kopf 
   ['Beleg und PC','belegInfo tabs slTabs sfPc'],['Start und Übersicht','schnellStart sfOrdnen dashFlex ckFrei ckAnim'],['Farben','dunkel']].map(([t,k])=>[t,k.split(' ')]);
 const P75_ANI='aniSchalter aniHalten aniReiter aniLaden aniFortschritt aniMenue aniSuche'.split(' '),P75_ANSK=new Set([...P75_ANS.flatMap(x=>x[1]),...P75_ANI]);
 const P75_MOD=[{k:'kalender',ic:'📅',l:'Kalender',i:'Kalender mit Feiertagen, erfasste Zeiten, Termine und Einsätze, Outlook-Verbindung',n:['kalender'],von:'auftraege',sw:'kalender kalZeiten kalTermine kalO365'},
-  {k:'regie',ic:'📝',l:'Regie',i:'Regieberichte, Regiepreise, Regieanträge im Verkauf',n:[],von:'bau',sw:'regie regieForm regieAntrag'},
   {k:'prot',ic:'📋',l:'Projekte & Protokolle',i:'Projektliste, Protokolle mit eigenen Vorlagen, Druck und E-Mail',n:['projekte','protokolle','protvorlagen'],von:'basis',sw:'projekte prot protDruck protArten'},
-  {k:'controlling',ic:'📊',l:'Controlling',i:'Cockpit in der Übersicht, Auswertungen mit Diagrammen, Bericht, Projekt-Nachkalkulation',n:[],von:'buch',sw:'cockpit awGrafik ckBericht ckAnim ckFrei awProjekt'}];
-const P75_SW={buch:'awOP liquiditaet mahnung',lager:'inventur'};
+  {k:'controlling',ic:'📊',l:'Controlling & Auswertungen',i:'Cockpit in der Übersicht, Auswertungen mit Diagrammen, Bericht, Projekt-Nachkalkulation, offene Posten, Liquidität, Inventur',n:['auswertung'],von:'buch',sw:'cockpit awGrafik ckBericht ckAnim ckFrei awProjekt awOP liquiditaet inventur awZeit'}];
+const P75_SW={buch:'mahnung',bau:'regie regieForm regieAntrag'}; // Regie gehört zur Baustelle (Regiebericht = Bericht der Baustelle)
 const p75An=()=>!!DB?.settings?.erw?.einstOrdnen,p75LS=()=>{try{return JSON.parse(lsGet('erp-ans75')||'{}')}catch(e){return{}}};
 {const x0=ERW_X;ERW_X=(k,v)=>{if(k!=='einstOrdnen'&&p75An()){if(P75_FEST.has(k))v=true;else if(P75_ANSK.has(k)){const L=p75LS();if(k in L)v=L[k]}}return x0?x0(k,v):v}}
 const P75_SW0={...MOD_SW};let P75_IST=false;
-function p75Sync(){const an=p75An();if(an===P75_IST)return;P75_IST=an;const A=MODULE.find(m=>m.k==='auftraege');
+function p75Sync(){const an=p75An();if(an===P75_IST)return;P75_IST=an;const A=MODULE.find(m=>m.k==='auftraege'),B=MODULE.find(m=>m.k==='buch');
   for(const k in MOD_SW)delete MOD_SW[k];Object.assign(MOD_SW,P75_SW0);
-  if(an){const i=MODULE.findIndex(m=>m.k==='kalk');MODULE.splice(i<0?MODULE.length:i,0,P75_MOD[0]);MODULE.splice(MODULE.findIndex(m=>m.k==='bau')+1,0,P75_MOD[1],P75_MOD[2]);MODULE.push(P75_MOD[3]);
+  if(an){const i=MODULE.findIndex(m=>m.k==='kalk');MODULE.splice(i<0?MODULE.length:i,0,P75_MOD[0]);MODULE.splice(MODULE.findIndex(m=>m.k==='bau')+1,0,P75_MOD[1]);MODULE.push(P75_MOD[2]);
     for(const m of P75_MOD)for(const k of m.sw.split(' '))MOD_SW[k]=m.k;for(const[m,s]of Object.entries(P75_SW))for(const k of s.split(' '))MOD_SW[k]=m;
-    if(A)A.n=A.n.filter(n=>n!=='kalender')}
-  else{for(const m of P75_MOD){const i=MODULE.indexOf(m);if(i>=0)MODULE.splice(i,1)}if(A&&!A.n.includes('kalender'))A.n.push('kalender')}}
+    if(A)A.n=A.n.filter(n=>n!=='kalender');if(B)B.n=B.n.filter(n=>n!=='auswertung')}
+  else{for(const m of P75_MOD){const i=MODULE.indexOf(m);if(i>=0)MODULE.splice(i,1)}if(A&&!A.n.includes('kalender'))A.n.push('kalender');if(B&&!B.n.includes('auswertung'))B.n.splice(1,0,'auswertung')}}
 {const x0=MOD_X;MOD_X=k=>{const m=P75_MOD.find(x=>x.k===k);if(m){if(!p75An())return m.von==='basis'?(!x0||x0('basis')):mod(m.von);const g=bnGr();if(g&&!g.admin&&!g.r?.[k])return!x0||x0(m.von)}return!x0||x0(k)}}
 {const r0=render;render=function(...a){if(DB)p75Sync();return r0.apply(this,a)}}
-for(const v of['protokolle','projekte','protvorlagen','protokoll','projekt','protvorlage']){const v0=V[v];if(v0)V[v]=(...a)=>p75An()&&!mod('prot')?modAusHTML(P75_MOD[2]):v0(...a)}
+for(const v of['protokolle','projekte','protvorlagen','protokoll','projekt','protvorlage']){const v0=V[v];if(v0)V[v]=(...a)=>p75An()&&!mod('prot')?modAusHTML(P75_MOD[1]):v0(...a)}
 function p75Karte(){const L=p75LS(),z=k=>`<label class="chk" style="margin-top:6px"><input type="checkbox" data-act="ansicht75" data-k="${k}" ${erw(k)?'checked':''}> <span>${esc(ERW.find(x=>x.k===k)?.l||k)}${k in L?'':' <span class="mut">(wie bisher)</span>'}</span></label>`;
   const ani=P75_ANI.every(k=>erw(k));
   return akk('e-ans','Meine Ansicht',`<div class="card" id="ans75"><h2>Meine Ansicht</h2><p class="mut" style="margin-top:0">Nur Darstellung, gilt für dieses Gerät und darf von jedem Benutzer geändert werden.</p>

@@ -10393,6 +10393,50 @@ button.h70.h70ok .h70f{background:rgba(255,255,255,.45)}
 body.a70h #app{animation:a70in .4s ease-out}
 @keyframes a70in{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.sk70 *,#pr70,#pr70 *{animation:none!important;transition:none!important}}`;document.head.append(st)}
+/* Animierte Hintergründe (P72, erw.hgAnim, Standard aus): sechs ruhig bewegte Muster zusätzlich in der Auswahl „Hintergrund“ der Startseite am PC (P67, SF67_HG, je Gerät erp-sfHg); Ebene HG72.el (eine, bleibt beim Neuzeichnen erhalten) als erstes Kind von .sf67w; Canvas 30 Bilder/s, ruht bei verstecktem Tab und „Bewegung reduzieren“ */
+erwPlus({k:'hgAnim',std:false,p:'Animierte Hintergründe (P72)',l:'Startseite: ruhig bewegte Hintergründe',info:'Sechs zusätzliche Hintergründe für die Startseite am PC (Auswahl „Hintergrund“ unten): Polarlicht, Seidenwellen, Netz, Partikelstrom, Glasflächen, Lichtpunkte. Bewegen sich sehr langsam, ruhen bei „Bewegung reduzieren“. Braucht „Startseite am PC in zwei Spalten“.'});
+const HG72=[['a72-aurora','Polarlicht (bewegt)'],['a72-seide','Seidenwellen (bewegt)'],['a72-netz','Netz (bewegt)'],['a72-strom','Partikelstrom (bewegt)'],['a72-glas','Glasflächen (bewegt)'],['a72-licht','Lichtpunkte (bewegt)']],HG72S={k:'',el:null,c:null,st:null,raf:0,ro:null};
+const hg72F=()=>document.body.classList.contains('dunkel')?['78,162,240','60,199,177','232,112,95']:['15,108,189','14,158,138','192,57,43'],hg72Dk=()=>document.body.classList.contains('dunkel'),hg72RM=matchMedia('(prefers-reduced-motion:reduce)');
+const hg72Rs=(x,y,t)=>Math.sin(x*1.7+t*.31)*Math.cos(y*1.3-t*.23)+Math.sin((x+y)*.9+t*.17)*.5;
+const HG72M={ // je Muster: init(W,H) → Zustand, z(x,W,H,t,s) zeichnet ein Bild; css = feste Ebene ohne Canvas
+ aurora:{css:f=>[[f[0],'-10%','-15%','60%','hg72b1 38s'],[f[1],'45%','30%','55%','hg72b2 46s'],[f[2],'10%','50%','40%','hg72b3 52s']].map(([c,l,t,s,a])=>`<i class="hg72bl" style="left:${l};top:${t};width:${s};aspect-ratio:1;background:rgb(${c});animation:${a} ease-in-out infinite"></i>`).join('')},
+ glas:{css:f=>`<i class="hg72gl" style="left:-8%;top:8%;width:46%;height:56%;--r:-8deg;animation:hg72g1 40s ease-in-out infinite"></i><i class="hg72gl" style="left:48%;top:-12%;width:44%;height:50%;--r:10deg;animation:hg72g2 48s ease-in-out infinite"></i><i class="hg72gl" style="left:36%;top:56%;width:52%;height:40%;--r:-4deg;animation:hg72g1 56s ease-in-out infinite reverse"></i><i class="hg72bl" style="left:60%;top:50%;width:30%;aspect-ratio:1;background:rgb(${f[0]});opacity:.2"></i>`},
+ seide:{z(x,W,H,t){const f=hg72F();x.clearRect(0,0,W,H);for(let b=0;b<3;b++)for(let i=0;i<14;i++){x.beginPath();const o=i/14;for(let px=-20;px<=W+20;px+=16){const y=H*(.35+b*.2)+Math.sin(px/W*3+t*.12+b+o*1.2)*H*.08+Math.sin(px/W*7-t*.08+o*2)*H*.025+o*26;px<0?x.moveTo(px,y):x.lineTo(px,y)}x.strokeStyle=`rgba(${f[b]},${(hg72Dk()?.12:.15)*(1-o*.6)})`;x.lineWidth=1;x.stroke()}}},
+ netz:{i:(W,H)=>({p:Array.from({length:Math.round(W*H/16000)},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,r:Math.random()<.06}))}),
+  z(x,W,H,t,s){const f=hg72F(),P=s.p,D=150;x.clearRect(0,0,W,H);for(const p of P){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1}
+   for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const d=Math.hypot(P[i].x-P[j].x,P[i].y-P[j].y);if(d<D){x.strokeStyle=`rgba(${f[0]},${(1-d/D)*(hg72Dk()?.22:.18)})`;x.beginPath();x.moveTo(P[i].x,P[i].y);x.lineTo(P[j].x,P[j].y);x.stroke()}}
+   for(const p of P){x.fillStyle=`rgba(${p.r?f[2]:f[0]},${hg72Dk()?.6:.45})`;x.beginPath();x.arc(p.x,p.y,p.r?2.4:1.8,0,7);x.fill()}}},
+ strom:{i:(W,H)=>({p:Array.from({length:Math.round(W*H/900)},()=>({x:Math.random()*W,y:Math.random()*H,l:Math.random()*400,c:Math.random()<.7?0:Math.random()<.6?1:2}))}),
+  z(x,W,H,t,s){const f=hg72F();x.globalCompositeOperation='destination-out';x.fillStyle='rgba(0,0,0,.06)';x.fillRect(0,0,W,H);x.globalCompositeOperation='source-over';
+   for(const p of s.p){const a=hg72Rs(p.x/320,p.y/320,t*.4)*Math.PI,nx=p.x+Math.cos(a)*.7,ny=p.y+Math.sin(a)*.7;x.strokeStyle=`rgba(${f[p.c]},${hg72Dk()?.35:.28})`;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(nx,ny);x.stroke();p.x=nx;p.y=ny;
+    if(--p.l<0||nx<0||nx>W||ny<0||ny>H){p.x=Math.random()*W;p.y=Math.random()*H;p.l=200+Math.random()*300}}}},
+ licht:{i:(W,H)=>({p:Array.from({length:28},()=>({x:Math.random()*W,y:Math.random()*H,r:30+Math.random()*90,v:.08+Math.random()*.15,ph:Math.random()*6,c:Math.random()<.6?0:Math.random()<.5?1:2}))}),
+  z(x,W,H,t,s){const f=hg72F();x.clearRect(0,0,W,H);for(const p of s.p){p.y-=p.v;p.x+=Math.sin(t*.2+p.ph)*.08;if(p.y<-p.r){p.y=H+p.r;p.x=Math.random()*W}
+   const al=(hg72Dk()?.2:.16)*(.5+.5*Math.sin(t*.3+p.ph)),g=x.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);g.addColorStop(0,`rgba(${f[p.c]},${al})`);g.addColorStop(1,`rgba(${f[p.c]},0)`);x.fillStyle=g;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()}}}
+};
+function hg72Stopp(){cancelAnimationFrame(HG72S.raf);HG72S.raf=0;HG72S.ro?.disconnect();HG72S.ro=null;HG72S.el?.remove();HG72S.el=null;HG72S.k=''}
+function hg72Setzen(){ // aus dem Wrapper um render(): Ebene anlegen, wiederverwenden oder entfernen
+  const w=document.querySelector('.sf67w'),k=erw('hgAnim')&&w&&(w.className.match(/hg-a72-(\w+)/)||[])[1],dk=hg72Dk();
+  if(!k||!HG72M[k]){if(HG72S.el)hg72Stopp();return}
+  if(HG72S.k===k&&HG72S.dk===dk&&HG72S.el){if(HG72S.el.parentNode!==w)w.prepend(HG72S.el);return}
+  hg72Stopp();const m=HG72M[k],el=document.createElement('div');el.className='hg72';HG72S.el=el;HG72S.k=k;HG72S.dk=dk;w.prepend(el);
+  if(m.css){el.innerHTML=m.css(hg72F());return}
+  const c=document.createElement('canvas'),x=c.getContext('2d');el.append(c);let W=0,H=0,s={},t0=performance.now(),last=0;
+  const gr=()=>{const r=Math.min(devicePixelRatio||1,1.5),nW=el.clientWidth,nH=el.clientHeight;if(!nW||!nH||(nW===W&&nH===H))return;W=nW;H=nH;c.width=W*r;c.height=H*r;x.setTransform(r,0,0,r,0,0);s=m.i?m.i(W,H):{};if(hg72RM.matches)m.z(x,W,H,5,s)};
+  HG72S.ro=new ResizeObserver(gr);HG72S.ro.observe(el);gr();
+  if(hg72RM.matches)return;
+  const lauf=n=>{HG72S.raf=requestAnimationFrame(lauf);if(n-last<33||document.hidden||!W)return;last=n;if(!el.isConnected){hg72Stopp();return}m.z(x,W,H,(n-t0)/1000,s)};HG72S.raf=requestAnimationFrame(lauf)}
+{const r0=render;render=function(...a){ // Auswahl ergänzen bzw. wieder entfernen, danach Ebene setzen
+  const an=erw('hgAnim'),da=SF67_HG.some(e=>e[0].startsWith('a72-'));if(an&&!da)SF67_HG.push(...HG72);else if(!an&&da)SF67_HG.splice(0,SF67_HG.length,...SF67_HG.filter(e=>!e[0].startsWith('a72-')));
+  const x=r0.apply(this,a);try{hg72Setzen()}catch(e){console.warn('P72',e)}return x}}
+{const st=document.createElement('style');st.textContent=`.sf67w[class*=hg-a72-]::before{background:linear-gradient(160deg,var(--hg1),var(--hg2))}
+.hg72{position:absolute;inset:-20px -26px -60px;z-index:-1;overflow:hidden;pointer-events:none}body.sf67fix .hg72{bottom:-12px}.hg72 canvas{display:block;width:100%;height:100%}
+.hg72bl{position:absolute;border-radius:50%;filter:blur(90px);opacity:.32;will-change:transform}body.dunkel .hg72bl{opacity:.24}
+.hg72gl{position:absolute;border-radius:28px;border:1px solid rgba(255,255,255,.55);background:linear-gradient(135deg,rgba(255,255,255,.45),rgba(255,255,255,.05));box-shadow:0 20px 60px rgba(15,60,120,.10);transform:rotate(var(--r));will-change:transform}
+body.dunkel .hg72gl{border-color:rgba(255,255,255,.10);background:linear-gradient(135deg,rgba(120,170,255,.14),rgba(255,255,255,.02));box-shadow:none}
+@keyframes hg72b1{50%{transform:translate(30%,20%) scale(1.15)}}@keyframes hg72b2{50%{transform:translate(-25%,28%) scale(.9)}}@keyframes hg72b3{50%{transform:translate(20%,-25%) scale(1.2)}}
+@keyframes hg72g1{50%{transform:rotate(calc(var(--r) + 14deg)) translateY(30px)}}@keyframes hg72g2{50%{transform:rotate(calc(var(--r) - 10deg)) translateX(40px)}}
+@media(prefers-reduced-motion:reduce){.hg72 *{animation:none!important}}`;document.head.append(st)}
 start();
 </script>
 </body>

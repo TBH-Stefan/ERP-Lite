@@ -10401,19 +10401,50 @@ const D73={k:'Kompakt',g:'Gemütlich',r:'Geräumig'},d73=()=>{const v=lsGet('erp
 const D73_IC='<svg class="d73i" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.5h14M3 8.5h14M3 12.5h14M3 16.5h9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>';
 function dichteSetzen(){const b=document.body,v=DB?d73():'g';b.classList.toggle('d73-k',v==='k');b.classList.toggle('d73-r',v==='r');
   const m=$('#main');if(!m||!DB||!erw('dichte')||m.querySelector('button.d73')||!m.querySelector('table[data-tab]:not(.pos),.kpl'))return;
-  const h=m.querySelector('h1');if(!h)return;h.insertAdjacentHTML('afterend',`<button class="s d73" data-act="menue" data-m="dichte" title="Anzeigedichte: ${D73[v]}" aria-label="Anzeigedichte">${D73_IC}</button>`)}
+  const h=m.querySelector('h1');if(!h)return;h.insertAdjacentHTML('afterend',`<button class="s d73" data-act="${D73_T.matches?'dichtepop':'menue'}" data-m="dichte" title="Anzeigedichte: ${D73[v]}" aria-label="Anzeigedichte">${D73_IC}</button>`)}
 {const r0=render;render=function(...a){const x=r0.apply(this,a);dichteSetzen();return x}}
 MENUE.dichte=()=>Object.entries(D73).map(([k,l])=>({l,ic:d73()===k?'✓':'',act:'dichte',d:{v:k}}));
 if(typeof EB_K==='object')EB_K.dichte='ansicht';
-queueMicrotask(()=>Object.assign(ACT,{dichte:el=>{lsSet('erp-dichte',el.dataset.v==='g'?null:el.dataset.v);render()}}));
+const d73Setzen=v=>{lsSet('erp-dichte',v==='g'?null:v);render()};
+queueMicrotask(()=>Object.assign(ACT,{dichte:el=>typeof d73Wahl==='function'?d73Wahl(el):d73Setzen(el.dataset.v)}));
 {const st=document.createElement('style');st.textContent=`button.d73{margin-left:8px;padding:3px 6px;line-height:0;vertical-align:middle;color:var(--mut)}button.d73:hover{color:var(--acc,#0f6cbd)}.d73i{width:16px;height:16px}
-body.d73-k #main table[data-tab]:not(.pos)>*>tr>:is(th,td){padding-top:2px;padding-bottom:2px;font-size:13px}
+body.d73-k #main :not(.kkl)>table[data-tab]:not(.pos)>*>tr>:is(th,td){padding-top:2px;padding-bottom:2px;font-size:13px}
 body.d73-k #main .kpb td{padding-top:3px;padding-bottom:3px;font-size:13px}body.d73-k #main .kpk{padding-top:7px;padding-bottom:7px}body.d73-k #main .kpp>.kpk{padding-top:4px;padding-bottom:4px}
-body.d73-k #main table[data-tab]:not(.pos)>tbody>tr>td:first-child{white-space:nowrap}@media(pointer:fine){body.d73-k #main table[data-tab]:not(.pos) td button.s{padding:0 6px;min-height:0;line-height:18px}}
+body.d73-k #main :not(.kkl)>table[data-tab]:not(.pos)>tbody>tr>td:first-child{white-space:nowrap}@media(pointer:fine){body.d73-k #main :not(.kkl)>table[data-tab]:not(.pos) td button.s{padding:0 6px;min-height:0;line-height:18px}}
 body.d73-k #main .kkl .kk{padding-top:4px;padding-bottom:4px;min-height:36px;line-height:1.2}body.d73-k #main .kkl :is(.kku,.kkz){font-size:12px}
-body.d73-r #main table[data-tab]:not(.pos)>*>tr>:is(th,td){padding-top:11px;padding-bottom:11px;font-size:14.5px}
+body.d73-r #main :not(.kkl)>table[data-tab]:not(.pos)>*>tr>:is(th,td){padding-top:11px;padding-bottom:11px;font-size:14.5px}
 body.d73-r #main .kpb td{padding-top:12px;padding-bottom:12px;font-size:14.5px}body.d73-r #main .kpk{padding-top:16px;padding-bottom:16px}body.d73-r #main .kpp>.kpk{padding-top:12px;padding-bottom:12px}
 body.d73-r #main .kkl .kk{padding-top:14px;padding-bottom:14px;min-height:60px;line-height:1.5}`;document.head.append(st)}
+/* Anzeigedichte am Handy/iPad im iOS-Stil (P73, Wunsch Anwender 29.12.2026): Touch (D73_T) → Glas-Menü d73Pop(btn) (.pop.d73p, Milchglas, federt aus dem Knopf, Vorschau-Symbol je Stufe, Haken gleitet), ACT.dichtepop;
+   Umschalten mit weichem Übergang (body.d73an: Zeilenabstände gleiten, 0,35 s), nicht bei prefers-reduced-motion. PC unverändert (MENUE.dichte). */
+const D73_T=matchMedia('(pointer:coarse)'),D73_RM=matchMedia('(prefers-reduced-motion:reduce)');
+const d73Sym=v=>{const g={k:[4,7.5,11,14.5],g:[3.5,8,12.5,17],r:[4,10,16]}[v];return`<svg viewBox="0 0 20 20" aria-hidden="true">${g.map(y=>`<rect x="3" y="${y-1}" width="14" height="${v==='r'?3:2}" rx="1"/>`).join('')}</svg>`};
+function d73Pop(btn){closePop();const d=document.createElement('div'),a=d73(),r=btn.getBoundingClientRect(),cw=document.documentElement.clientWidth,w=Math.min(250,cw-24);
+  d.className='pop d73p';d.setAttribute('role','menu');d.style.width=w+'px';d.style.top=(r.bottom+scrollY+8)+'px';const lx=Math.max(12,Math.min(r.left,cw-w-12));d.style.left=lx+scrollX+'px';
+  d.style.transformOrigin=`${Math.round(r.left+r.width/2-lx)}px -8px`;
+  d.innerHTML=`<div class="d73h">Anzeigedichte</div><div class="d73l"><span class="d73m" style="--i:${Object.keys(D73).indexOf(a)}"></span>${Object.entries(D73).map(([k,l])=>`<button class="d73o${k===a?' on':''}" data-act="dichte" data-v="${k}" role="menuitemradio" aria-checked="${k===a}"><span class="d73s">${d73Sym(k)}</span><span class="d73t">${l}</span><span class="d73c">✓</span></button>`).join('')}</div>`;
+  document.body.appendChild(d);requestAnimationFrame(()=>d.classList.add('auf'))}
+queueMicrotask(()=>Object.assign(ACT,{dichtepop:el=>{if(document.querySelector('.d73p')){closePop();return}d73Pop(el)}}));
+function d73Wahl(el){const p=document.querySelector('.d73p'),v=el.dataset.v,an=!D73_RM.matches,los=()=>{if(an){document.body.classList.add('d73an');setTimeout(()=>document.body.classList.remove('d73an'),420)}closePop();d73Setzen(v)};
+  if(p&&an){p.querySelector('.d73m').style.setProperty('--i',Object.keys(D73).indexOf(v));p.querySelectorAll('.d73o').forEach(o=>o.classList.toggle('on',o.dataset.v===v));p.classList.add('zu');setTimeout(los,230)}else los()}
+{const st=document.createElement('style');st.textContent=`
+.d73p{position:absolute;z-index:1000;padding:6px;border-radius:22px;background:rgba(250,250,252,.72);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
+ border:1px solid rgba(255,255,255,.6);box-shadow:0 18px 50px rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.7);opacity:0;transform:scale(.55) translateY(-6px);
+ transition:transform .42s cubic-bezier(.32,1.4,.5,1),opacity .2s ease;font:15px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1c1c1e}
+.d73p.auf{opacity:1;transform:none}.d73p.zu{opacity:0;transform:scale(.85);transition:transform .22s cubic-bezier(.4,0,1,1) .05s,opacity .2s ease .05s}
+.d73h{font-size:12px;font-weight:600;color:rgba(60,60,67,.6);padding:6px 12px 4px;letter-spacing:.02em}
+.d73l{position:relative;display:flex;flex-direction:column}
+.d73m{position:absolute;left:0;right:0;top:0;height:46px;border-radius:16px;background:rgba(0,122,255,.12);transform:translateY(calc(var(--i)*46px));transition:transform .38s cubic-bezier(.32,1.3,.5,1)}
+.d73o{position:relative;display:flex;align-items:center;gap:12px;height:46px;min-height:0;padding:0 12px;border:0;background:none;border-radius:16px;font:inherit;color:inherit;text-align:left;box-shadow:none}
+.d73o:active{transform:scale(.97)}.d73o{transition:transform .15s}
+.d73s{width:30px;height:30px;border-radius:9px;background:rgba(118,118,128,.14);display:flex;align-items:center;justify-content:center;flex:none}.d73s svg{width:18px;height:18px;fill:currentColor;opacity:.75}
+.d73o.on .d73s{background:#007aff;color:#fff}.d73o.on .d73s svg{opacity:1}
+.d73t{flex:1}.d73c{color:#007aff;font-weight:600;opacity:0;transform:scale(.4);transition:opacity .2s,transform .32s cubic-bezier(.32,1.6,.5,1)}.d73o.on .d73c{opacity:1;transform:none}.d73c :is(svg,.i53){color:#007aff!important;fill:currentColor}body.dunkel .d73c :is(svg,.i53){color:#0a84ff!important}
+body.dunkel .d73p{background:rgba(44,44,46,.72);border-color:rgba(255,255,255,.12);color:#f2f2f7;box-shadow:0 18px 50px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08)}
+body.dunkel .d73h{color:rgba(235,235,245,.6)}body.dunkel .d73m{background:rgba(10,132,255,.25)}body.dunkel .d73s{background:rgba(118,118,128,.3)}body.dunkel .d73o.on .d73s{background:#0a84ff}
+@media(pointer:coarse){button.d73{border-radius:50%;width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:rgba(118,118,128,.12);border:0;color:inherit;transition:transform .15s}button.d73:active{transform:scale(.9)}.d73i{width:19px;height:19px}}
+body.d73an #main :is(table[data-tab]>*>tr>*,.kpb td,.kpk,.kkl .kk){transition:padding .35s cubic-bezier(.32,1.1,.5,1),font-size .35s ease,min-height .35s ease}
+@media(prefers-reduced-motion:reduce){.d73p,.d73p *,body.d73an #main *{transition:none!important}}`;document.head.append(st)}
 start();
 </script>
 </body>

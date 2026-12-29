@@ -2127,11 +2127,12 @@ function suIndex(){const E=[],add=(g,o,...h)=>E.push({g,...o,h:h.flat().filter(x
   for(const x of DB.lvbib||[])add('bib',{r:'lvbib',k:x.id,ic:'🧩',t:x.kurz||'Textbaustein',u:x.gruppe||''},x.kurz,x.gruppe,suTxt(x.lang));
   if(erw('btb'))for(const r of DB.berichte||[])add('btb',{r:'bericht/'+r.id,ic:'📝',t:`${btbTitel(r)} ${r.nr} · ${dAT(r.datum)}`,u:auftragKurz(r.auftragId),s:btbStatus(r),d:r.datum},'BTB '+r.nr,dAT(r.datum),r.ort,r.verfasser,auftragLabel(r.auftragId),(r.taet||[]).map(t=>[t.text,t.ort]),(r.personal||[]).map(p=>p.name),Object.values(r.vork||{})); // Bautagesberichte (P36)
   return E}
+let SU_HLW=(s,w)=>w; // zu markierende Wörter (P74 ergänzt ähnliche)
 let SU_PASST=(h,w)=>w.every(t=>h.includes(t)); // Treffer-Prüfung (Tippfehler P74 ersetzt sie: Zahl 0…1, 1 = genau)
 function suTreffer(E,q){const w=q.toLowerCase().split(/\s+/).filter(Boolean),z=/^[-\d.,\s€]+$/.test(q)&&/\d/.test(q)?zahlDE(q.replace(/\s/g,'')):null,G={};
   for(const e of E){const tp=SU_PASST(e.h,w),tx=!!tp,bt=z!=null&&(e.betr||[]).some(v=>Math.abs(v-z)<0.005);if(tx||bt)(G[e.g]=G[e.g]||[]).push(bt&&!tx?{...e,u:'Betrag '+fmt(z)+' € · '+e.u}:tp<1?{...e,u:'≈ '+Math.round(tp*100)+' % · '+e.u}:e)}
   if(G.beleg)G.beleg.sort((a,c)=>String(c.d).localeCompare(String(a.d)));return{G,w}}
-function suHTML(E,q){const hl=(s,w)=>{s=String(s??'');if(!w.length)return esc(s);const re=new RegExp('('+w.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','ig');return s.split(re).map((x,i)=>i%2?`<mark>${esc(x)}</mark>`:esc(x)).join('')};
+function suHTML(E,q){const hl=(s,w)=>{s=String(s??'');if(!w.length)return esc(s);const re=new RegExp('('+SU_HLW(s,w).map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','ig');return s.split(re).map((x,i)=>i%2?`<mark>${esc(x)}</mark>`:esc(x)).join('')};
   const zl=(e,w)=>`<a class="sut" href="#/${esc(e.r)}" data-act="suopen" data-r="${esc(e.r)}"${e.k?` data-k="${esc(e.k)}"`:''}><span class="suic">${e.ic||''}</span><span class="sutx"><div>${hl(e.t,w)}</div>${e.u?`<div class="suu">${hl(e.u,w)}</div>`:''}</span><span class="sur">${e.s||''}${e.b?`<div>${esc(e.b)}</div>`:''}</span></a>`;
   if(!q.trim()){const L=zlListe().map(h=>[h,zlInfo(h)]).filter(x=>x[1]).slice(0,8);return L.length?`<div class="sug"><b>Zuletzt geöffnet</b></div>${L.map(([h,x])=>zl({r:h,ic:x.ic,t:x.t,u:x.u,s:x.s},[])).join('')}`:'<p class="mut" style="margin:10px 6px">Beleg-Nr., Kunde, Artikel, Betrag (z. B. 1.234,56), Projekt …</p>'}
   const {G,w}=suTreffer(E,q.trim()),LI={beleg:1,kontakt:'k',artikel:'a',bib:'b'};let o='';
@@ -10407,11 +10408,13 @@ function tfAbst(a,b,max){const m=a.length,n=b.length;if(Math.abs(m-n)>max)return
 const TF_C=new Map(); // Wörter je Text (Cache, wird bei Bedarf geleert)
 function tfWort(x,t){const L=x.length;if(L<4)return 0;const max=Math.floor(L*(1-tfProz()/100)+1e-9);if(!max)return 0;let best=0;
   let ws=TF_C.get(t);if(!ws){if(TF_C.size>4000)TF_C.clear();ws=[...new Set(t.split(/[^a-z0-9]+/).filter(y=>y.length>=3))];TF_C.set(t,ws)}
-  for(const y of ws)for(let k=Math.max(1,L-max);k<=Math.min(y.length,L+max);k++){const d=tfAbst(x,y.slice(0,k),max);if(d<=max){const s=1-d/Math.max(L,k);if(s>best)best=s;if(best===1)return 1}}
+  for(const y of ws)for(let i=0;i<=(L>=6?y.length-L+max:0);i++)for(let k=Math.max(1,L-max);k<=Math.min(y.length-i,L+max);k++){const d=tfAbst(x,y.substr(i,k),max);if(d<=max){const s=1-d/Math.max(L,k);if(s>best)best=s;if(best===1)return 1}}
   return best}
 function tfPasst(t,w){let m=1;for(const x of w){if(t.includes(x))continue;const s=tfWort(x,t);if(s*100+1e-9<tfProz())return 0;m=Math.min(m,s)}return m}
 {const es0=ES_PASST,su0=SU_PASST;ES_PASST=(t,w)=>erw('tippfehler')?tfPasst(t,w)>0:es0(t,w);
   SU_PASST=(h,w)=>{if(!erw('tippfehler'))return su0(h,w);const n=esN(h),v=w.map(esN);return su0(h,w)?1:tfPasst(n,v)}}
+const su74=SU_HLW;SU_HLW=(s,w)=>{const L=su74(s,w);if(!erw('tippfehler'))return L;const v=w.map(esN).filter(x=>x.length>=4);if(!v.length)return L;
+  return L.concat([...new Set(s.split(/[^0-9A-Za-zÀ-ÿ]+/))].filter(y=>{const n=esN(y);return n.length>=3&&v.some(x=>!n.includes(x)&&tfWort(x,n)*100+1e-9>=tfProz())}))}; // ähnliche Wörter in Strg+K gelb markieren
 const vEinst74=V.einstellungen;V.einstellungen=()=>{const h=vEinst74();return erw('tippfehler')&&!ES_IDX?h.replace('<span id="esn"></span>',`<select id="estf" class="s" title="Mindest-Übereinstimmung bei Tippfehlern" aria-label="Mindest-Übereinstimmung bei Tippfehlern">${TF_P.map(v=>`<option value="${v}"${v===tfProz()?' selected':''}>≈ ${v} %</option>`).join('')}</select><span id="esn"></span>`):h};
 document.addEventListener('change',e=>{if(e.target.id!=='estf')return;e.stopPropagation();localStorage.setItem('erp-tipp',e.target.value);TF_C.clear();esZaehl(esLauf(esW(ESQ),true))},true);
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'#estf{flex:0 0 auto;width:auto;font-size:13px;padding:4px 6px}@media(max-width:760px){#esu{flex-wrap:wrap}#esu>#esn{order:1;flex:1 0 55%;margin-top:0}#estf{order:2;font-size:16px;margin-left:auto}}'}));

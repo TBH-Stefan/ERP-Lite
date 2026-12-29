@@ -10393,6 +10393,27 @@ button.h70.h70ok .h70f{background:rgba(255,255,255,.45)}
 body.a70h #app{animation:a70in .4s ease-out}
 @keyframes a70in{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.sk70 *,#pr70,#pr70 *{animation:none!important;transition:none!important}}`;document.head.append(st)}
+/* Anzeigedichte der Listen (P73, erw.dichte, Standard aus, Block vor start()): wie Outlook „Anzeigedichte“ Kompakt | Gemütlich (= bisheriges Aussehen) | Geräumig, je Gerät erp-dichte ('k'|'r', fehlt = Gemütlich);
+   body.d73-k / body.d73-r (dichteSetzen() aus Wrapper um render()), wirkt auf Listen über tabelle() (table[data-tab], nicht Positionen), Kunde › Projekt (.kpl, P44) und Karten am Handy (.kkl .kk);
+   Knopf button.d73 neben der Überschrift jeder Listenansicht → MENUE.dichte, ACT.dichte. Nur Darstellung, keine Daten. */
+erwPlus({k:'dichte',std:false,p:'Anzeigedichte (P73)',l:'Anzeigedichte der Listen wählbar (wie Outlook)',info:'Neben der Überschrift jeder Liste (Verkauf, Einkauf, Projekte, Kontakte, Artikel …) steht ein Knopf „Anzeigedichte“: Kompakt = mehr Zeilen auf dem Bildschirm, Gemütlich = wie bisher, Geräumig = größere Zeilen mit mehr Abstand. Jedes Gerät merkt sich seine Wahl.'});
+const D73={k:'Kompakt',g:'Gemütlich',r:'Geräumig'},d73=()=>{const v=lsGet('erp-dichte');return erw('dichte')&&D73[v]&&v!=='g'?v:'g'};
+const D73_IC='<svg class="d73i" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.5h14M3 8.5h14M3 12.5h14M3 16.5h9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>';
+function dichteSetzen(){const b=document.body,v=DB?d73():'g';b.classList.toggle('d73-k',v==='k');b.classList.toggle('d73-r',v==='r');
+  const m=$('#main');if(!m||!DB||!erw('dichte')||m.querySelector('button.d73')||!m.querySelector('table[data-tab]:not(.pos),.kpl'))return;
+  const h=m.querySelector('h1');if(!h)return;h.insertAdjacentHTML('afterend',`<button class="s d73" data-act="menue" data-m="dichte" title="Anzeigedichte: ${D73[v]}" aria-label="Anzeigedichte">${D73_IC}</button>`)}
+{const r0=render;render=function(...a){const x=r0.apply(this,a);dichteSetzen();return x}}
+MENUE.dichte=()=>Object.entries(D73).map(([k,l])=>({l,ic:d73()===k?'✓':'',act:'dichte',d:{v:k}}));
+if(typeof EB_K==='object')EB_K.dichte='ansicht';
+queueMicrotask(()=>Object.assign(ACT,{dichte:el=>{lsSet('erp-dichte',el.dataset.v==='g'?null:el.dataset.v);render()}}));
+{const st=document.createElement('style');st.textContent=`button.d73{margin-left:8px;padding:3px 6px;line-height:0;vertical-align:middle;color:var(--mut)}button.d73:hover{color:var(--acc,#0f6cbd)}.d73i{width:16px;height:16px}
+body.d73-k #main table[data-tab]:not(.pos)>*>tr>:is(th,td){padding-top:2px;padding-bottom:2px;font-size:13px}
+body.d73-k #main .kpb td{padding-top:3px;padding-bottom:3px;font-size:13px}body.d73-k #main .kpk{padding-top:7px;padding-bottom:7px}body.d73-k #main .kpp>.kpk{padding-top:4px;padding-bottom:4px}
+body.d73-k #main table[data-tab]:not(.pos)>tbody>tr>td:first-child{white-space:nowrap}@media(pointer:fine){body.d73-k #main table[data-tab]:not(.pos) td button.s{padding:0 6px;min-height:0;line-height:18px}}
+body.d73-k #main .kkl .kk{padding-top:4px;padding-bottom:4px;min-height:36px;line-height:1.2}body.d73-k #main .kkl :is(.kku,.kkz){font-size:12px}
+body.d73-r #main table[data-tab]:not(.pos)>*>tr>:is(th,td){padding-top:11px;padding-bottom:11px;font-size:14.5px}
+body.d73-r #main .kpb td{padding-top:12px;padding-bottom:12px;font-size:14.5px}body.d73-r #main .kpk{padding-top:16px;padding-bottom:16px}body.d73-r #main .kpp>.kpk{padding-top:12px;padding-bottom:12px}
+body.d73-r #main .kkl .kk{padding-top:14px;padding-bottom:14px;min-height:60px;line-height:1.5}`;document.head.append(st)}
 start();
 </script>
 </body>

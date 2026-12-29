@@ -10451,12 +10451,17 @@ erwPlus({k:'listeRuhig',std:true,p:'Anzeigedichte (P73)',l:'Zähler und Projekt-
 if(typeof EB_K==='object')EB_K.listeRuhig='ansicht';
 function ruhigSetzen(){const m=$('#main');if(!m||!DB||!erw('listeRuhig'))return;
   const kn=td=>[...td.querySelectorAll(':scope>button.grpk,:scope>button[onclick*="projektName("]')];
+  for(const k of m.querySelectorAll('table[data-tab] button[onclick="grpAuf(\'*\')"]')){const c=k.closest('.card'),sp=k.parentElement,kv=k.closest('tr.kkv');if(!c||c.previousElementSibling?.classList.contains('r73a'))continue; // Alle auf/zu: beschriftet über der Liste statt + / − im Tabellenkopf
+    const ch=d=>`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    c.insertAdjacentHTML('beforebegin',`<div class="r73a"><span class="mut">Zugehörige Belege:</span><button class="s" onclick="grpAuf('*')">${ch('M4 6l4 4 4-4')}Alle aufklappen</button><button class="s" onclick="grpAuf('-')">${ch('M4 10l4-4 4 4')}Alle zuklappen</button></div>`);if(kv)kv.remove();else sp?.remove()}
   for(const tr of m.querySelectorAll('table[data-tab]>tbody>tr')){const tds=tr.children,z=tr.closest('.kkl');if(tds.length<2&&!z)continue;
     if(z){const f=tr.querySelector('.kkf'),v=f?.querySelector('.kkvz'),b=v?[...v.querySelectorAll('button.grpk,button[onclick*="projektName("]')]:[],ziel=f?.querySelector('.kkz')||f?.querySelector('.kku');if(b.length&&ziel){const s=document.createElement('span');s.className='r73 r73h';s.append(...b);ziel.append(s);if(!v.textContent.trim()&&!v.querySelector('input,button'))v.remove()}continue}
     const b=kn(tds[0]);if(!b.length)continue;const s=document.createElement('span');s.className='r73';s.append(...b);tds[tds.length-1].append(s)}}
 {const r0=render;render=function(...a){const x=r0.apply(this,a);ruhigSetzen();return x}}
 {const st=document.createElement('style');st.textContent=`.r73{display:inline-flex;gap:3px;white-space:nowrap;float:right}.r73 button.s{font-size:11px;line-height:16px;padding:0 6px;min-height:0;min-width:0;border-radius:9px;color:var(--mut);background:transparent;border-color:var(--line)}
 .r73 button.s:hover{color:var(--acc,#0f6cbd);border-color:currentColor}.r73 svg{width:12px;height:12px}
+.r73a{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 6px;font-size:13px}.r73a button.s{display:inline-flex;align-items:center;gap:5px;font-size:13px;padding:3px 10px;border-radius:6px}.r73a svg{width:14px;height:14px}.r73a button.s:hover{color:var(--acc,#0f6cbd)}
+@media(max-width:760px){.r73a>.mut{display:none}.r73a button.s{font-size:14px!important;min-height:34px!important;height:auto!important;padding:0 12px!important;border-radius:17px!important}}
 .r73.r73h{float:none;margin-left:8px;vertical-align:1px}.r73 button.s{height:auto!important;min-height:0!important;min-width:0!important}.r73.r73h button.s{font-size:12px!important;line-height:20px!important;padding:0 8px!important;border-radius:10px!important}`;document.head.append(st)}
 start();
 </script>

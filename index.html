@@ -2741,10 +2741,10 @@ V.beleg=id=>{
     <div class="card"><h2>Belegkette${b.auftragId&&V_?` · <a href="#/auftrag/${b.auftragId}">Auftrag</a>`:''}</h2><div class="chain">${kette.map(x=>`<a href="#/beleg/${x.id}" class="${x.id===b.id?'cur':''}">${T[x.typ].bez} ${esc(bNr(x))} · ${dAT(x.datum)} ${x.storno?'(storniert)':x.status==='ersetzt'?'(ersetzt)':''}</a>`).join('')}</div></div>
     ${(b.versand||[]).length?`<div class="card"><h2>Versand</h2>${b.versand.map(v=>`<div style="margin-bottom:4px">✉ ${new Date(v.datum).toLocaleString('de-AT',{dateStyle:'short',timeStyle:'short'})} an ${esc(v.an)}</div>`).join('')}</div>`:''}
     ${k?`<div class="card"><h2>${V_?'Kunde':'Lieferant'}</h2><div>${esc(k.nr)} · <a href="#/kontakt/${k.id}">${esc(k.name)}</a><br>${esc(k.strasse)}<br>${esc(k.plz)} ${esc(k.ort)}${k.uid?'<br>UID '+esc(k.uid):''}${!V_&&k.kdNrLief?'<br>Unsere Kunden-Nr. '+esc(k.kdNrLief):''}</div></div>`:''}`;
-  if(ans==='beides')return`${kopfbar}${scan}<div class="split"><div>${formHTML}${side}${extra}</div><div class="sticky">${blatt}</div></div>`;
+  if(ans==='beides')return`${kopfbar}${tlHTML(b)}${scan}<div class="split"><div>${formHTML}${side}${extra}</div><div class="sticky">${blatt}</div></div>`;
   const sideK=kmpB()?belegSeiteK(b,side,kette):side,bc=kmpB()?' bcol':''; // kompakt (P30): Beleg-Info am Handy als Akkordeon, Anhänge am Bildschirm rechts (in „Beides“ links wie bisher)
-  if(ans==='vorschau')return`${kopfbar}${scan}<div class="cols${bc}"><div>${glVorschau(b,blatt)}${extra}</div><div>${sideK}</div></div>`;
-  return`${kopfbar}${scan}<div class="cols${bc}"><div>${formHTML}${extra}</div><div>${sideK}</div></div>`;
+  if(ans==='vorschau')return`${kopfbar}${tlHTML(b)}${scan}<div class="cols${bc}"><div>${glVorschau(b,blatt)}${extra}</div><div>${sideK}</div></div>`;
+  return`${kopfbar}${tlHTML(b)}${scan}<div class="cols${bc}"><div>${formHTML}${extra}</div><div>${sideK}</div></div>`;
 };
 /* Statuszeile im Beleg (P19 c, erw.statuszeile): Bereich › Belegart (Klick → Liste), Belegdatum, Kontakt, Netto (#kopfsum), angelegt bzw. festgeschrieben mit Uhrzeit;
    erw.kopfFix: bleibt beim Scrollen oben stehen (dann mit Nummer und Status); aktualisiert über updateCalc() */
@@ -3932,7 +3932,7 @@ erwPlus({k:'kontaktSchlank',std:false,p:'Ansichten klarer (P44)',l:'Kunden & Lie
 
 V.kontakt=id=>{
   const k=kontakt(id);if(!k)return'<p>Nicht gefunden.</p>';
-  const docs=DB.belege.filter(b=>b.kontaktId===k.id).sort((a,c)=>c.datum.localeCompare(a.datum));
+  const docs=DB.belege.filter(b=>b.kontaktId===k.id).sort((a,c)=>c.datum.localeCompare(a.datum)),dT=docs.filter(kfT71);
   return`${kmp()?kontaktKopfV(k,docs):`<div class="bar"><h1 style="margin:0">${esc(k.nr)} ${esc(k.name||'Neuer Kontakt')}</h1><span class="sp"></span>
   ${k.typ!=='L'?`<button data-act="kbel" data-t="AN" data-id="${k.id}">+ Angebot</button><button data-act="kbel" data-t="RE" data-id="${k.id}">+ Rechnung</button>`:''}
   ${k.typ!=='K'?`<button data-act="kbel" data-t="BE" data-id="${k.id}">+ Bestellung</button><button data-act="kbel" data-t="ER" data-id="${k.id}">+ Eingangsrechnung</button>`:''}
@@ -3940,8 +3940,8 @@ V.kontakt=id=>{
   <div class="card">
   ${kontaktFelder(k)}
   </div>`}
-  ${kmpH()?kontaktBelegeK(docs):`<div class="card" style="padding:0"><table><thead><tr><th>Datum</th><th>Beleg</th><th>Betreff</th><th class="n">Brutto</th><th class="n">Offen</th><th>Status</th></tr></thead><tbody>
-  ${docs.map(b=>`<tr class="click" onclick="nav('beleg/${b.id}')"><td>${dAT(b.datum)}</td><td>${T[b.typ].bez} ${esc(bNr(b))}</td><td>${esc(b.betreff)}</td><td class="n">${fmt(sgn(b)*summen(b).zahlbar)}</td><td class="n">${T[b.typ].re?fmt(offen(b)):''}</td><td>${statusTag(b)}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">Keine Belege.</td></tr>'}
+  ${kmpH()?kontaktBelegeK(dT):`<div class="card" style="padding:0"><table><thead><tr><th>Datum</th><th>Beleg</th><th>Betreff</th><th class="n">Brutto</th><th class="n">Offen</th><th>Status</th></tr></thead><tbody>
+  ${dT.map(b=>`<tr class="click" onclick="nav('beleg/${b.id}')"><td>${dAT(b.datum)}</td><td>${T[b.typ].bez} ${esc(bNr(b))}</td><td>${esc(b.betreff)}</td><td class="n">${fmt(sgn(b)*summen(b).zahlbar)}</td><td class="n">${T[b.typ].re?fmt(offen(b)):''}</td><td>${statusTag(b)}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">Keine Belege.</td></tr>'}
   </tbody></table></div>`}`;
 };
 /* Kontakt in kompakt (P30): Visitenkarte (Anschrift, 📞 tel:, ✉ mailto:, UID, Konditionen, offene Posten) statt Formular; „✎ Bearbeiten“ öffnet die bisherigen Felder
@@ -10405,6 +10405,138 @@ button.h70.h70ok .h70f{background:rgba(255,255,255,.45)}
 body.a70h #app{animation:a70in .4s ease-out}
 @keyframes a70in{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.sk70 *,#pr70,#pr70 *{animation:none!important;transition:none!important}}`;document.head.append(st)}
+/* ---------- Abwicklung im Blick (P71, Paket „Abwicklung im Blick (P71)“, Schalter über erwPlus(), alle Standard aus; Idee aus kalkuel.at) ----------
+   Teil 1 erw.tlBeleg – Timeline der Belegkette oben im Beleg (tlHTML(b) nach der Kopfleiste in V.beleg): tlKette(b) (Wurzel über vorgaengerId/stornoVon, alle Nachfolger,
+   dazu gleicher Auftrag; nur der Bereich des Belegs, im Einkauf derselbe Lieferant; ohne Storno und ersetzte Angebote), Stufen TL_V/TL_E {k,l,t:[Belegarten],m (immer zeigen)},
+   tlStufen(b,K) → [{l,B,st:'ok'|'cur'|'warn'|'err'|'',u,cur}] (Zahlung aus offen()/faellig()/b.mahn, Lieferung aus erledigung(), Lieferzusage aus b.lief), Verlauf tlVerlauf(K)
+   (angelegt, abgeschlossen, Versand, Zahlungen, Mahnungen, Storno) aufklappbar. Nur Anzeige, keine neuen Felder.
+   Teil 2 erw.kNotizen – DB.notizen [{id,kontaktId,datum,ts,text,fix,wer?}] (eigene Liste mit id, SQL-tauglich, Papierkorb PK.notizen), Karte ntKarte(k) im Kontakt vor den Belegen,
+   eine Notiz je Kontakt anheftbar (oben), ACT.ntneu/nted/ntdel/ntfix; das Feld k.notiz bleibt wie bisher.
+   Teil 3 erw.kKennz – Kacheln kzKacheln(k) oben im Kontakt (Anzahl je Belegart KZ_G, Umsatz bzw. Einkauf im laufenden Jahr, offen), Klick filtert die Belegtabelle des Kontakts
+   (UI.kz71 {id,g}, kfT71(b) in V.kontakt), ACT.kz71. */
+erwPlus({k:'tlBeleg',std:false,p:'Abwicklung im Blick (P71)',l:'Timeline der Abwicklung im Beleg',info:'Oben im Beleg zeigt eine Leiste den Stand der ganzen Abwicklung: im Verkauf Angebot → Auftrag → Lieferung → Rechnung → Zahlung, im Einkauf Bestellung → Lieferzusage → Wareneingang → Eingangsrechnung → Zahlung, je Schritt mit Nummer und Datum, überfällige Zahlungen rot. Ein Klick öffnet den Beleg. Darunter lässt sich der Verlauf aufklappen (angelegt, abgeschlossen, versendet, Zahlungen, Mahnungen).'},
+ {k:'kNotizen',std:false,p:'Abwicklung im Blick (P71)',l:'Notizen mit Datum bei Kunden und Lieferanten',info:'Im Kontakt gibt es die Karte „Notizen“: Gesprächsnotizen mit Datum, die neueste oben. Eine Notiz lässt sich anheften, sie steht dann immer zuoberst. Das bisherige Feld „Notiz“ bleibt unverändert.'},
+ {k:'kKennz',std:false,p:'Abwicklung im Blick (P71)',l:'Kennzahlen im Kontakt (klickbar)',info:'Oben im Kontakt stehen Kacheln mit der Anzahl der Angebote, Aufträge, Lieferscheine, Rechnungen bzw. Bestellungen, dazu Umsatz im laufenden Jahr und offene Beträge. Ein Klick zeigt in der Belegliste darunter nur diese Belege, ein zweiter Klick hebt den Filter auf.'});
+Object.assign(EB_K,{tlBeleg:'belege',kNotizen:'kontakte',kKennz:'kontakte'});
+const TL_V=[{k:'an',l:'Angebot',t:['AN']},{k:'ab',l:'Auftrag',t:['AB','PR']},{k:'ls',l:'Lieferung',t:['LS']},{k:'re',l:'Rechnung',t:['AR','TR','RE','SR'],m:1},{k:'za',l:'Zahlung',m:1}],
+  TL_E=[{k:'be',l:'Bestellung',t:['BE']},{k:'lz',l:'Lieferzusage'},{k:'we',l:'Wareneingang',t:['WE']},{k:'er',l:'Eingangsrechnung',t:['ER'],m:1},{k:'za',l:'Zahlung',m:1}];
+function tlKette(b){const ber=T[b.typ]?.b;let r=b,i=0;while(i++<60){const v=beleg(r.vorgaengerId)||beleg(r.stornoVon);if(!v||v===r)break;r=v}
+  const S=new Set([r.id]);for(let neu=1,n=0;neu&&n++<60;){neu=0;for(const x of DB.belege)if(!S.has(x.id)&&(S.has(x.vorgaengerId)||S.has(x.stornoVon))){S.add(x.id);neu=1}}
+  const aid=b.auftragId||r.auftragId;
+  return DB.belege.filter(x=>T[x.typ]?.b===ber&&(S.has(x.id)||(aid&&x.auftragId===aid))&&(ber==='V'||x.kontaktId===b.kontaktId)).sort((a,c)=>(a.datum||'').localeCompare(c.datum||'')||(a.erstellt||'').localeCompare(c.erstellt||''))}
+const tlTage=(von,bis)=>Math.round((new Date(bis+'T12:00')-new Date(von+'T12:00'))/864e5);
+function tlStufen(b,K){const V_=T[b.typ].b==='V',D=V_?TL_V:TL_E,h=isoD(),gilt=x=>!x.storno&&!x.stornoVon&&x.status!=='ersetzt';
+  const R=K.filter(x=>gilt(x)&&T[x.typ].re&&x.typ!=='GS'&&x.fest),wo=(D.find(d=>(d.t||[]).includes(b.typ))||{}).k;if(!wo)return null;
+  const L=D.map(d=>{const B=d.t?K.filter(x=>d.t.includes(x.typ)&&(gilt(x)||x.id===b.id)):[],s={l:d.l,k:d.k,B,st:'',u:'',cur:B.includes(b)};
+    if(d.k==='lz'){const be=K.filter(x=>x.typ==='BE'&&gilt(x)).find(x=>x.lief&&(x.lief.abNr||x.lief.termin));if(be){s.st='ok';s.u=[be.lief.abNr?'AB '+esc(be.lief.abNr):'',be.lief.termin?'Termin '+dAT(be.lief.termin):''].filter(Boolean).join(' · ');s.B=[be];s.da=1}return s}
+    if(d.k==='za'){if(!R.length)return s;s.da=1;const o=r2(sum(R,offen)),Z=R.flatMap(x=>x.zahlungen||[]).map(z=>z.datum).filter(Boolean).sort();
+      if(Math.abs(o)<0.005){s.st='ok';s.u='bezahlt'+(Z.length?' '+dAT(Z[Z.length-1]):'');return s}
+      const ue=R.filter(x=>Math.abs(offen(x))>0.005&&faellig(x)<h).map(faellig).sort()[0],ms=Math.max(-1,...R.map(x=>typeof mahnSt==='function'?mahnSt(x):-1));
+      s.st=ue?'err':'cur';s.u=`offen ${fmt(o)} €`+(ue?` · überfällig seit ${tlTage(ue,h)} ${tlTage(ue,h)===1?'Tag':'Tagen'}`:` · fällig ${dAT(R.map(faellig).sort().pop())}`)+(ms>=0&&typeof mS==='function'&&erw('mahnung')?' · '+esc(mS().stufen[ms]||''):'');
+      s.B=R.filter(x=>Math.abs(offen(x))>0.005);return s}
+    if(!B.length)return s;s.da=1;const E=B.filter(x=>!x.fest),x0=B[B.length-1];
+    s.st=E.length?'cur':'ok';s.u=B.length>1?`${B.length} ${esc(BMZ[x0.typ]||T[x0.typ].bez)} · ${dAT(x0.datum)}`:`${esc(bNr(x0))} · ${dAT(x0.datum)}`+(E.length?' · Entwurf':'');
+    if(d.k==='ls'||d.k==='we'){const Q=K.filter(x=>x.typ===(d.k==='ls'?'AB':'BE')&&gilt(x)&&x.fest);if(Q.length&&!E.length){const e=Math.min(...Q.map(erledigung));if(e<0.9999){s.st='warn';s.u+=` · ${Math.round(e*100)} % geliefert`}}}
+    if(d.k==='an'&&!E.length&&B.every(x=>x.status==='abgelehnt')){s.st='err';s.u+=' · abgelehnt'}
+    return s});
+  const i0=L.findIndex(s=>s.da);return L.filter((s,i)=>i>=i0&&(s.da||D[i].m||s.cur))}
+const TL_I={ok:'<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.2 8.4l3 3 6.6-6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',err:'!',warn:'',cur:'',' ':''};
+function tlVerlauf(K){const E=[],a=(ts,x,t)=>ts&&E.push({ts:String(ts),x,t});
+  for(const x of K){const n=`${T[x.typ].bez} ${esc(bNr(x))}`;a(x.erstellt,x,n+' angelegt');a(x.festAm,x,n+' abgeschlossen');for(const v of x.versand||[])a(v.datum,x,`${n} per E-Mail an ${esc(v.an||'')}`);
+    for(const z of x.zahlungen||[])a(z.datum,x,`Zahlung ${fmt(+z.betrag||0)} €${+z.skonto?` (Skonto ${fmt(+z.skonto)} €)`:''} zu ${n}`);
+    for(const m of x.mahn||[])a(m.ts||m.datum,x,`${esc((typeof mS==='function'?mS().stufen[m.stufe]:'')||'Mahnung')} zu ${n}`);
+    if(x.abgeschlossen)a(x.abgeschlossen,x,n+' ausgegeben, erledigt');if(x.storno)a(x.stornoAm||x.festAm,x,n+' storniert')}
+  E.sort((p,q)=>q.ts.localeCompare(p.ts));
+  return E.slice(0,40).map(e=>`<div class="tlve"><span class="mut">${e.ts.length>10?dtAT(e.ts):dAT(e.ts)}</span><a href="#/beleg/${e.x.id}">${e.t}</a></div>`).join('')}
+function tlHTML(b){if(!erw('tlBeleg')||!T[b.typ])return'';const K=tlKette(b),L=tlStufen(b,K);if(!L?.length)return'';
+  const n=L.map((s,i)=>{const x=s.cur?b:s.B[s.B.length-1],lk=x?`href="#/beleg/${x.id}"`:'',t=esc(s.B.map(y=>`${T[y.typ].bez} ${bNr(y)} · ${dAT(y.datum)}`).join('\n'));
+    return`<${x?'a':'div'} class="tln${s.st?' '+s.st:''}${s.cur?' tlc':''}" ${lk}${t?` title="${t}"`:''}><span class="tlk"><span class="tlp">${TL_I[s.st||' ']||''}</span><b>${s.l}</b>${i<L.length-1?'<span class="tlln"></span>':''}</span><span class="tls">${s.u||'<span class="mut">offen</span>'}</span></${x?'a':'div'}>`}).join('');
+  const v=tlVerlauf(K);
+  return`<div class="card tl71"><div class="tlr">${n}</div>${v?`<details class="tlv"${lsGet('erp-tlv')==='1'?' open':''}><summary>Verlauf</summary><div>${v}</div></details>`:''}</div>`}
+document.addEventListener('toggle',e=>{if(e.target.matches?.('details.tlv'))lsSet('erp-tlv',e.target.open?'1':'0')},true);
+/* Teil 2 Notizen */
+const ntL=()=>DB.notizen||[],ntVon=k=>ntL().filter(n=>n.kontaktId===k).sort((a,c)=>(c.fix?1:0)-(a.fix?1:0)||(c.datum||'').localeCompare(a.datum||'')||(c.ts||'').localeCompare(a.ts||''));
+Object.assign(PK,{notizen:{n:'Notiz',info:n=>`${kName(n.kontaktId)} ${dAT(n.datum)} ${String(n.text||'').slice(0,40)}`}});
+const ntTag=d=>{const x=new Date((d||isoD())+'T12:00');return isNaN(x)?'':x.toLocaleDateString('de-AT',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})};
+function ntKarte(k){const N=ntVon(k.id);
+  return`<div class="card nt71"><div class="bar" style="margin:0 0 6px"><h2 style="margin:0">Notizen${N.length?` <span class="mut" style="font-weight:400">(${N.length})</span>`:''}</h2><span class="sp"></span><button data-act="ntneu" data-id="${k.id}">+ Notiz</button></div>
+  ${N.map(n=>`<div class="ntz${n.fix?' fix':''}"><div class="ntk"><b>${n.fix?'📌 Angeheftet · ':''}${ntTag(n.datum)}</b>${n.wer?`<span class="mut">${esc(n.wer)}</span>`:''}<span class="sp"></span>
+    <button class="s" data-act="ntfix" data-id="${n.id}" title="${n.fix?'Nicht mehr anheften':'Anheften (steht immer oben)'}">📌</button><button class="s" data-act="nted" data-id="${n.id}" title="Bearbeiten">✎</button><button class="s" data-act="ntdel" data-id="${n.id}" title="Löschen (Papierkorb)">🗑</button></div>
+    <div class="ntt">${esc(n.text||'')}</div></div>`).join('')||'<p class="mut" style="margin:0">Noch keine Notizen, z. B. Gesprächsnotiz, Vereinbarung, Rückruf.</p>'}</div>`}
+async function ntDialog(n,kid){const o=await formDialog({titel:n?'Notiz bearbeiten':'Neue Notiz',ok:n?'Übernehmen':'Anlegen',breit:true,felder:[{k:'datum',l:'Datum',typ:'date',wert:n?.datum||isoD(),pflicht:true},{k:'fix',l:'Anheften (steht immer oben)',typ:'checkbox',wert:!!n?.fix},{k:'text',l:'Notiz',typ:'textarea',h:150,wert:n?.text||'',pflicht:true,neu:1}]});
+  if(!o)return;const t=String(o.text||'').trim();if(!t)return;
+  if(!n){n={id:uid(),kontaktId:kid,ts:new Date().toISOString()};const w=typeof bnIch==='function'?bnIch()?.name:'';if(w)n.wer=w;(DB.notizen||(DB.notizen=[])).push(n)}
+  Object.assign(n,{datum:o.datum||isoD(),text:t});if(o.fix){for(const x of ntL())if(x.kontaktId===n.kontaktId&&x!==n&&x.fix)delete x.fix;n.fix=true}else delete n.fix;
+  log(n.ts&&!kid?'Notiz geändert':'Notiz angelegt',`${kName(n.kontaktId)} ${dAT(n.datum)}`);persist();render()}
+/* Teil 3 Kennzahlen */
+const KZ_G=[{g:'AN',l:'Angebote',t:['AN'],b:'V'},{g:'AB',l:'Aufträge',t:['AB'],b:'V'},{g:'LS',l:'Lieferscheine',t:['LS'],b:'V'},{g:'RE',l:'Rechnungen',t:['AR','TR','RE','SR'],b:'V'},{g:'GS',l:'Gutschriften',t:['GS'],b:'V'},
+  {g:'BE',l:'Bestellungen',t:['BE'],b:'E'},{g:'WE',l:'Wareneingänge',t:['WE'],b:'E'},{g:'ER',l:'Eingangsrechnungen',t:['ER'],b:'E'}];
+const kzJahr=()=>String(new Date().getFullYear());
+function kfT71(b){const f=UI.kz71;if(!erw('kKennz')||!f||f.id!==b.kontaktId)return true;
+  if(f.g==='offen')return!!T[b.typ].re&&Math.abs(offen(b))>0.005;if(f.g==='jahrV')return zaehltUmsatz(b)&&(b.datum||'').startsWith(kzJahr());if(f.g==='jahrE')return b.typ==='ER'&&b.fest&&!b.storno&&(b.datum||'').startsWith(kzJahr());
+  return(KZ_G.find(x=>x.g===f.g)?.t||[]).includes(b.typ)&&!b.stornoVon}
+function kzKacheln(k){const D=DB.belege.filter(b=>b.kontaktId===k.id),f=UI.kz71?.id===k.id?UI.kz71.g:'',j=kzJahr();
+  const kach=(g,l,w,u)=>`<button class="kz${f===g?' on':''}" data-act="kz71" data-id="${k.id}" data-g="${g}" title="${f===g?'Filter aufheben':'Nur diese Belege zeigen'}"><span class="kzl">${l}</span><b>${w}</b>${u?`<span class="kzu">${u}</span>`:''}</button>`;
+  const A=KZ_G.filter(x=>(x.b==='V'?k.typ!=='L':k.typ!=='K')).map(x=>[x,D.filter(b=>x.t.includes(b.typ)&&!b.stornoVon)]).filter(([x,B])=>B.length||['AN','RE','BE','ER'].includes(x.g)&&(x.b==='V'?k.typ!=='L':k.typ==='L'));
+  const V=k.typ!=='L'?r2(sum(D.filter(b=>zaehltUmsatz(b)&&(b.datum||'').startsWith(j)),b=>sgn(b)*summen(b).nettoEff)):0,E=k.typ!=='K'?r2(sum(D.filter(b=>b.typ==='ER'&&b.fest&&!b.storno&&(b.datum||'').startsWith(j)),b=>summen(b).netto)):0;
+  const O=r2(sum(D.filter(b=>T[b.typ].re),b=>T[b.typ].b==='V'?offen(b):-offen(b))),nO=D.filter(b=>T[b.typ].re&&Math.abs(offen(b))>0.005).length;
+  return`<div class="kz71">${A.map(([x,B])=>kach(x.g,x.l,B.length,B.filter(b=>!b.fest).length?B.filter(b=>!b.fest).length+' Entwurf':'')).join('')}
+    ${k.typ!=='L'?kach('jahrV','Umsatz '+j,fmt(V)+' €','netto'):''}${k.typ!=='K'&&(k.typ==='L'||E)?kach('jahrE','Einkauf '+j,fmt(E)+' €','netto'):''}
+    ${kach('offen','Offen',fmt(Math.abs(O))+' €',nO?`${nO} ${nO>1?'Belege':'Beleg'}`:'alles bezahlt')}</div>${f?`<p class="mut kzf">Belege gefiltert: <b>${esc({offen:'offene Beträge',jahrV:'Umsatz '+j,jahrE:'Einkauf '+j}[f]||KZ_G.find(x=>x.g===f)?.l||'')}</b> · <a href="javascript:void 0" data-act="kz71" data-id="${k.id}" data-g="${f}">Filter aufheben</a></p>`:''}`}
+{const v0=V.kontakt;V.kontakt=id=>{let h=v0(id);const k=kontakt(id);if(!k||!(erw('kKennz')||erw('kNotizen')))return h;
+  if(erw('kNotizen')){const m=h.match(/<div class="card( kkl|" style="padding:0"><table>)/);if(m)h=h.slice(0,m.index)+ntKarte(k)+h.slice(m.index)}
+  if(erw('kKennz')){const i=h.indexOf('<div class="card');if(i>=0)h=h.slice(0,i)+kzKacheln(k)+h.slice(i)}
+  return h}}
+Object.assign(ACT,{
+  kz71:el=>{const{id,g}=el.dataset;UI.kz71=UI.kz71?.id===id&&UI.kz71.g===g?null:{id,g};render()},
+  ntneu:el=>ntDialog(null,el.dataset.id),
+  nted:el=>{const n=ntL().find(x=>x.id===el.dataset.id);if(n)ntDialog(n)},
+  ntfix:el=>{const n=ntL().find(x=>x.id===el.dataset.id);if(!n)return;if(n.fix)delete n.fix;else{for(const x of ntL())if(x.kontaktId===n.kontaktId&&x.fix)delete x.fix;n.fix=true}persist();render()},
+  ntdel:el=>{const n=ntL().find(x=>x.id===el.dataset.id);if(!n||!confirm(`Notiz vom ${dAT(n.datum)} löschen?\n\nSie kommt in den Papierkorb.`))return;wegwerfen('notizen',[n]);render()}});
+{const st=document.createElement('style');st.textContent=`
+.tl71{padding:10px 14px 8px;margin:0 0 12px}
+.tl71 .tlr{display:flex;align-items:flex-start}
+.tl71 .tln{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px;color:var(--ink);text-decoration:none;padding:2px 0}
+.tl71 a.tln:hover b{color:var(--acc);text-decoration:underline}
+.tl71 .tlk{display:flex;align-items:center;gap:8px;min-width:0}
+.tl71 .tlk b{font-weight:600;font-size:13px;white-space:nowrap}
+.tl71 .tlp{flex:none;width:20px;height:20px;box-sizing:border-box;border-radius:50%;border:1.5px solid #b8bfca;background:var(--card);display:grid;place-items:center;color:#fff;font:700 12px/1 system-ui,sans-serif}
+.tl71 .tlln{flex:1;min-width:12px;height:1px;background:var(--line);margin-right:8px}
+.tl71 .tls{font-size:12px;line-height:1.35;color:var(--mut);padding-left:28px;padding-right:10px;overflow-wrap:anywhere}
+.tl71 .ok .tlp{background:var(--acc);border-color:var(--acc)}
+.tl71 .ok .tlln{background:var(--acc)}
+.tl71 .cur .tlp{border:2px solid var(--acc);box-shadow:inset 0 0 0 3px var(--card),inset 0 0 0 10px var(--acc)}
+.tl71 .warn .tlp{border:2px solid var(--warn);box-shadow:inset 0 0 0 3px var(--card),inset 0 0 0 10px var(--warn)}
+.tl71 .warn .tls{color:var(--warn)}
+.tl71 .err .tlp{background:var(--err);border-color:var(--err)}
+.tl71 .err .tls,.tl71 .err b{color:var(--err)}
+.tl71 .tlc b{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px;text-decoration-color:var(--acc)}
+.tl71 .tlv{margin:6px 0 0;border-top:1px solid var(--line);padding-top:4px}
+.tl71 .tlv summary{cursor:pointer;font-size:12px;color:var(--acc);list-style:none}
+.tl71 .tlv summary::-webkit-details-marker{display:none}
+.tl71 .tlv[open] summary{margin-bottom:4px}
+.tl71 .tlve{display:flex;gap:12px;font-size:12px;padding:2px 0}
+.tl71 .tlve .mut{flex:none;min-width:116px}
+@media(max-width:760px){.tl71 .tlr{flex-direction:column}
+  .tl71 .tln{flex:none;position:relative;padding:0 0 10px}
+  .tl71 .tlln{display:none}
+  .tl71 .tln:not(:last-child)::after{content:'';position:absolute;left:9.5px;top:22px;bottom:0;width:1px;background:var(--line)}
+  .tl71 .ok:not(:last-child)::after{background:var(--acc)}}
+.kz71{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.kz71 .kz{flex:1 1 128px;max-width:200px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);text-align:left;cursor:pointer;min-width:0}
+.kz71 .kz:hover{border-color:var(--acc)}
+.kz71 .kz.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:var(--acc2)}
+.kz71 .kzl{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.kz71 .kz b{font-size:18px;font-weight:600;color:var(--ink);white-space:nowrap}
+.kz71 .kzu{font-size:11px;color:var(--mut);white-space:nowrap}
+.kzf{margin:-4px 0 10px;font-size:13px}
+@media(max-width:760px){.kz71{gap:6px}.kz71 .kz{flex:1 1 calc(33.3% - 4px);max-width:none;padding:6px 8px}.kz71 .kzl{white-space:normal}.kz71 .kz b{font-size:15px}}
+.nt71 .ntz{border-top:1px solid var(--line);padding:6px 0}
+.nt71 .ntz.fix{border-left:3px solid var(--acc);padding-left:8px;background:var(--acc2);border-radius:0 4px 4px 0}
+.nt71 .ntk{display:flex;align-items:center;gap:8px;font-size:13px}
+.nt71 .ntk button{opacity:.55}
+.nt71 .ntz:hover .ntk button,.nt71 .ntk button:focus{opacity:1}
+.nt71 .ntt{white-space:pre-wrap;font-size:13px;margin-top:2px;overflow-wrap:anywhere}`;document.head.appendChild(st)}
 /* Tippfehler in der Suche (P74, erw.tippfehler, Standard aus): Suchwörter ab 4 Zeichen gelten auch bei vergessenen, zusätzlichen, falschen oder vertauschten Buchstaben,
    wenn die Übereinstimmung mit einem Wort des Textes (bzw. dessen Anfang) mindestens tfProz() % erreicht (Ähnlichkeit = 1 − Editierabstand ÷ Länge, Damerau/OSA).
    Ersetzt ES_PASST (Einstellungssuche P42) und SU_PASST (globale Suche P20, Treffer mit „≈ 86 %“); Schwelle je Gerät erp-tipp (#estf in der Suchleiste), Standard 75. */

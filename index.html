@@ -10629,6 +10629,33 @@ const su74=SU_HLW;SU_HLW=(s,w)=>{const L=su74(s,w);if(!erw('tippfehler'))return 
 const vEinst74=V.einstellungen;V.einstellungen=()=>{const h=vEinst74();return erw('tippfehler')&&!ES_IDX?h.replace('<span id="esn"></span>',`<select id="estf" class="s" title="Mindest-Übereinstimmung bei Tippfehlern" aria-label="Mindest-Übereinstimmung bei Tippfehlern">${TF_P.map(v=>`<option value="${v}"${v===tfProz()?' selected':''}>≈ ${v} %</option>`).join('')}</select><span id="esn"></span>`):h};
 document.addEventListener('change',e=>{if(e.target.id!=='estf')return;e.stopPropagation();localStorage.setItem('erp-tipp',e.target.value);TF_C.clear();esZaehl(esLauf(esW(ESQ),true))},true);
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'#estf{flex:0 0 auto;width:auto;font-size:13px;padding:4px 6px}@media(max-width:760px){#esu{flex-wrap:wrap}#esu>#esn{order:1;flex:1 0 55%;margin-top:0}#estf{order:2;font-size:16px;margin-left:auto}}'}));
+/* Anzeigedichte mit mehr Inhalt (P73, Wunsch Anwender 29.12.2026, nur mit erw.dichte): Geräumig zeigt unter jeder Zeile eine Vorschau wie Outlook (vzSetzen() aus Wrapper um render()):
+   Beleg (auch Auftrag) vzBeleg(), Kontakt vzKontakt(), Artikel vzArtikel(); Tabelle → tr.d73z nach der Zeile (gleicher Klick), Handy-Karte → div.d73v in .kk. Nur Anzeige aus vorhandenen Daten. */
+const vzT=(s,n=110)=>{const t=String(s||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1)+'…':t};
+const vzP=(l,w)=>w?`<span class="vzp"><span class="vzl">${l}</span> ${esc(w)}</span>`:'';
+function vzBeleg(b){if(!b)return'';const t=T[b.typ]||{},pp=(b.pos||[]).filter(p=>(p.bez||'').trim()&&!p.gruppe),prj=b.projekt||kpPrj(prjRoot(b));
+  const pos=pp.length?pp.slice(0,3).map(p=>vzT(p.bez,40)).join(', ')+(pp.length>3?` und ${pp.length-3} weitere`:''):'';
+  let z='';if(t.re&&b.fest&&!b.storno){const o=offen(b);if(Math.abs(o)>0.005){const f=b.datum&&+b.zahlungsziel?new Date(Date.parse(b.datum)+(+b.zahlungsziel)*864e5).toISOString().slice(0,10):'';z=`offen € ${fmt(o)}${f?`, fällig ${dAT(f)}`:''}`}else z='bezahlt'}
+  const an=(b.anhaenge||[]).length;
+  return[vzP('Projekt',document.querySelector('#main .kpl,#main tr.prjz')?'':prj),vzP('Text',b.kopf&&(VZ_KH[vzT(b.kopf)]||0)<3?vzT(b.kopf,80):''),vzP('Positionen',pos)].join('')+`<br>`+[vzP('Zahlung',z),vzP('Anhänge',an?String(an):''),vzP('Bearbeiter',b.bearbeiter||''),vzP('Geändert',b.geaendert?dAT(String(b.geaendert)):'')].join('')}
+function vzKontakt(k){if(!k)return'';const adr=[k.strasse,[k.plz,k.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  const bs=DB.belege.filter(b=>b.kontaktId===k.id),op=sum(bs.filter(b=>typeof zahlOffen==='function'&&zahlOffen(b)),offen),lz=bs.reduce((m,b)=>b.datum>m.datum?b:m,{datum:''});
+  const nt=(DB.notizen||[]).find(n=>n.kontaktId===k.id&&n.fix);
+  return[vzP('Adresse',adr),vzP('Telefon',k.tel),vzP('E-Mail',k.email)].join('')+`<br>`+[vzP('Belege',bs.length?String(bs.length):''),vzP('Letzter',lz.datum?`${T[lz.typ]?.bez||''} ${lz.nr||''} vom ${dAT(lz.datum)}`.trim():''),vzP('Notiz',nt?vzT(nt.text,70):'')].join('')}
+function vzArtikel(a){if(!a)return'';const lf=(a.lieferanten||[]).map(l=>kontakt(l.kontaktId)?.name).filter(Boolean).slice(0,2).join(', '),bs=bestand(a.id);
+  return[vzP('Gruppe',a.gruppe?GR.pfad(a.gruppe):''),vzP('Lieferant',lf),vzP('Bestand',a.lager||bs.menge?`${String(bs.menge).replace('.',',')} ${a.einheit||''}`.trim():'')].join('')+`<br>`+[vzP('Text',vzT(a.lang||a.text,120))].join('')}
+const VZ_A={beleg:id=>vzBeleg(beleg(id)),auftrag:id=>vzBeleg(beleg(id)),kontakt:id=>vzKontakt(kontakt(id)),artikel:id=>vzArtikel(artikel(id))};
+let VZ_KH={}; // Kopftexte, die in mindestens drei Belegen gleich sind (Standardtext), zeigt die Vorschau nicht
+function vzSetzen(){const m=$('#main');if(!m||!DB||d73()!=='r')return;VZ_KH={};for(const b of DB.belege)if(b.kopf){const t=vzT(b.kopf);VZ_KH[t]=(VZ_KH[t]||0)+1}
+  m.querySelectorAll('tr[onclick^="nav(\'"]').forEach(tr=>{if(tr.closest('table.pos')||tr.dataset.vz)return;const x=/^nav\('([a-z]+)\/([^']+)'\)/.exec(tr.getAttribute('onclick'));const f=x&&VZ_A[x[1]];if(!f)return;
+    tr.dataset.vz=1;let h;try{h=f(x[2])}catch(e){return}h=h.replace(/^<br>|<br>$/g,'').replace(/^<br>/,'');if(!h.replace(/<br>/g,'').trim())return;
+    const kk=tr.querySelector('.kk');if(kk){kk.insertAdjacentHTML('beforeend',`<div class="d73v">${h}</div>`);return}
+    const tds=[...tr.children];if(tds.length<2)return;const eins=tds[0].offsetWidth<48;tr.classList.add('d73q');
+    tr.insertAdjacentHTML('afterend',`<tr class="d73z" onclick="${tr.getAttribute('onclick')}">${eins?'<td></td>':''}<td colspan="${tds.length-(eins?1:0)}"><div class="d73v">${h}</div></td></tr>`)})}
+{const r0=render;render=function(...a){const x=r0.apply(this,a);vzSetzen();return x}}
+{const st=document.createElement('style');st.textContent=`.d73v{font-size:12.5px;line-height:1.5;color:var(--mut);white-space:normal;max-width:1100px}.d73v .vzp{margin-right:16px;display:inline-block}.d73v .vzl{font-size:11px;color:#8a8886}
+#main tr.d73q>td{border-bottom:0!important;padding-bottom:2px!important}#main tr.d73z>td{border-top:0!important;padding-top:0!important;padding-bottom:12px!important}#main tr.d73z{cursor:pointer}#main tr.d73q:hover+tr.d73z{background:#ebf3fc}body.dunkel #main tr.d73q:hover+tr.d73z{background:#26323f}
+.kkl .kk .d73v{margin-top:6px;font-size:12px}.kkl .kk .d73v .vzp{margin-right:10px}body.dunkel .d73v .vzl{color:#a19f9d}`;document.head.append(st)}
 start();
 </script>
 </body>

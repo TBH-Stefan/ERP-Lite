@@ -10741,10 +10741,17 @@ function bkCsv(txt){const R=bkCsvZeilen(txt),istB=v=>/^[+-]?\d{1,3}(\.\d{3})*,\d
     const text=r.filter((v,i)=>i!==b&&!bkDat(v)&&!istB(v)&&!/^[A-Z]{3}$/.test(v)).sort((a,c)=>c.length-a.length)[0]||'';
     L.push({datum:bkDat(r[d]),betrag:r2(bkNum(r[b])),name:'',iban:((BK_IBAN.exec(text)||[])[1]||'').replace(/\s/g,''),text,ref:''})}
   if(!L.length)throw Error('Keine Buchungen erkannt (Datum und Betrag je Zeile).');return L}
-function bkEinlesen(txt,datei){const L=/^\s*</.test(txt)?bkCamt(txt):bkCsv(txt),U=bkL(),ids=new Set(U.map(u=>u.id)),z={},ts=new Date().toISOString();let neu=0,alt=0;
-  for(const u of L){const k=u.ref?'r|'+u.ref:[u.datum,u.betrag,u.text,u.name].join('|');z[k]=(z[k]||0)+1;const id='bk'+bkH(k+'|'+z[k]);if(ids.has(id)){alt++;continue}
+// Doppelte: gleiche Bankreferenz bzw. gleicher Inhalt (Zähler je Datei) oder – auch über verschiedene Formate (CAMT/CSV) – gleiches Datum, gleicher Betrag und ähnlicher Text (bkGleich)
+const bkWorte=s=>new Set(String(s||'').toLowerCase().split(/[^a-z0-9äöüß]+/).filter(w=>w.length>=4));
+function bkGleich(a,b){if(a.datum!==b.datum||Math.abs(a.betrag-b.betrag)>0.005)return false;if(a.ref&&b.ref)return a.ref===b.ref;const x=bkNorm(a.text+a.name),y=bkNorm(b.text+b.name);if(!x||!y||x.includes(y)||y.includes(x))return true;
+  const A=bkWorte(a.text+' '+a.name),B=bkWorte(b.text+' '+b.name);if(!A.size||!B.size)return true;let n=0;for(const w of A)if(B.has(w))n++;return n/Math.min(A.size,B.size)>=0.5}
+function bkDoppelte(U=bkL()){const G=[],S=U.slice().sort((a,b)=>a.datum.localeCompare(b.datum)||a.betrag-b.betrag),zu=new Set();
+  for(let i=0;i<S.length;i++){if(zu.has(S[i].id))continue;const g=[S[i]];for(let j=i+1;j<S.length&&S[j].datum===S[i].datum;j++)if(!zu.has(S[j].id)&&S[j].ts!==S[i].ts&&bkGleich(S[i],S[j])){g.push(S[j]);zu.add(S[j].id)}if(g.length>1)G.push(g)}return G}
+function bkEinlesen(txt,datei){const L=/^\s*</.test(txt)?bkCamt(txt):bkCsv(txt),U=bkL(),ids=new Set(U.map(u=>u.id)),z={},ts=new Date().toISOString(),frei=U.slice();let neu=0,alt=0;
+  for(const u of L){const k=u.ref?'r|'+u.ref:[u.datum,u.betrag,u.text,u.name].join('|');z[k]=(z[k]||0)+1;const id='bk'+bkH(k+'|'+z[k]);
+    const gl=ids.has(id)?-1:frei.findIndex(x=>bkGleich(x,u));if(ids.has(id)||gl>=0){alt++;if(gl>=0)frei.splice(gl,1);else{const f=frei.findIndex(x=>x.id===id);if(f>=0)frei.splice(f,1)}continue}
     ids.add(id);U.push({id,...u,datei:datei||'',ts,st:''});neu++}
-  if(neu){log('Kontoauszug',`${datei||'Datei'}: ${neu} Buchungen eingelesen${alt?`, ${alt} schon vorhanden`:''}`);commit()}return{neu,alt,n:L.length}}
+  if(neu){log('Kontoauszug',`${datei||'Datei'}: ${neu} Buchungen eingelesen${alt?`, ${alt} schon vorhanden`:''}`);commit()}return{neu,alt,n:L.length,dop:bkDoppelte().length}}
 const bkNorm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9äöüß]/g,'');
 function bkNrIn(nr,tx){const n=bkNorm(nr);if(n.length<4)return false;let i=tx.indexOf(n);while(i>=0){const v=tx[i-1]||'',h=tx[i+n.length]||'';if(!(/\d/.test(n[0])&&/\d/.test(v))&&!(/\d/.test(n.at(-1))&&/\d/.test(h)))return true;i=tx.indexOf(n,i+1)}return false}
 function bkKand(u){const ein=u.betrag>0,a=Math.abs(u.betrag),tx=bkNorm(u.text+' '+(u.ref||'')),nm=bkNorm(u.name)+tx,ib=String(u.iban||'').toUpperCase(),L=[];
@@ -10766,7 +10773,8 @@ V.bank=()=>{if(!erw('kontoauszug'))return'<h1>Kontoauszug</h1><div class="card">
   const U=bkL(),F=UI.bkF||'offen',L=U.filter(u=>F==='alle'||(F==='privat'?['privat','ign'].includes(u.st):(u.st||'')===(F==='offen'?'':F))).sort((a,b)=>b.datum.localeCompare(a.datum)||a.id.localeCompare(b.id));
   const K={};for(const u of L)if(!u.st)K[u.id]=bkKand(u);const sich=U.filter(u=>!u.st&&bkSicher(u,K[u.id]||bkKand(u))).length,n=k=>U.filter(u=>k==='offen'?!u.st:k==='privat'?['privat','ign'].includes(u.st):k==='alle'||u.st===k).length;
   const bl=b=>`<a href="#/beleg/${b.id}">${esc(T[b.typ].bez)} ${esc(b.nr)}</a>`,kb=(act,l,u,x='',t='')=>`<button class="s" data-act="${act}" data-id="${u.id}"${x}${t?` title="${t}"`:''}>${l}</button>`;
-  const vs=u=>{if(u.st==='zug'){const b=beleg(u.belegId);return`✓ ${b?bl(b)+' · '+esc(kName(b.kontaktId)):'Beleg fehlt'}`}if(u.st)return u.st==='privat'?'Privat':'Ignoriert';
+  const DP=new Set(bkDoppelte(U).flatMap(g=>g.slice(1).map(x=>x.id))),dpT=u=>DP.has(u.id)?' <span class="bk76d" title="Gleiches Datum, gleicher Betrag, ähnlicher Text wie eine andere eingelesene Buchung">doppelt?</span>':'';
+  const vs=u=>dpT(u)+vs0(u),vs0=u=>{if(u.st==='zug'){const b=beleg(u.belegId);return`✓ ${b?bl(b)+' · '+esc(kName(b.kontaktId)):'Beleg fehlt'}`}if(u.st)return u.st==='privat'?'Privat':'Ignoriert';
     const c=K[u.id][0];return c?`${bl(c.b)} · ${esc(kName(c.b.kontaktId))} · offen ${fmt(c.o)} €${c.sk?` · Skonto ${fmt(c.sk)} €`:''} <span class="mut">(${c.w.join(', ')})</span>`:`<span style="color:#c2410c">${u.betrag<0?'Kein Beleg gefunden':'Keine offene Rechnung gefunden'}</span>`};
   const ak=u=>u.st==='zug'?kb('bkloes','Lösen',u,'','Zuordnung und Zahlung wieder entfernen'):u.st?kb('bkst','Zurücksetzen',u,' data-v=""'):
     (K[u.id][0]?kb('bkzu','Zuordnen',u,` data-b="${K[u.id][0].b.id}"`,'Zahlung bei diesem Beleg buchen'):'')+kb('bkwahl','Andere …',u)+kb('bkst','Privat',u,' data-v="privat"')+kb('bkst','Ignorieren',u,' data-v="ign"');
@@ -10782,7 +10790,7 @@ function bkNav(){const an=erw('kontoauszug');let a=document.querySelector('nav a
 {const r0=render;render=function(...a){const x=r0.apply(this,a);try{bkNav();serNav()}catch(e){}return x}}
 document.addEventListener('change',async e=>{if(!e.target.matches?.('input[data-bkdatei]'))return;const f=e.target.files[0];e.target.value='';if(!f)return;
   const buf=await f.arrayBuffer();let txt;try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(x){txt=new TextDecoder('windows-1252').decode(buf)}txt=txt.replace(/^\uFEFF/,'');
-  try{const r=bkEinlesen(txt,f.name);alert(`${r.neu} Buchung${r.neu===1?'':'en'} eingelesen${r.alt?`, ${r.alt} waren schon vorhanden`:''}.`);UI.bkF='offen';render()}catch(x){alert('Kontoauszug nicht lesbar: '+x.message)}});
+  try{const r=bkEinlesen(txt,f.name);alert(`${r.n} Buchung${r.n===1?'':'en'} in der Datei: ${r.neu} neu eingelesen${r.alt?`, ${r.alt} schon vorhanden und übersprungen`:''}.\n\nPrüfung nach dem Einlesen: ${r.dop?`${r.dop} mögliche Doppelbuchung${r.dop===1?'':'en'} – in der Liste mit „doppelt?“ markiert, bei Bedarf „Ignorieren“.`:'keine doppelten Einträge.'}`);UI.bkF='offen';render()}catch(x){alert('Kontoauszug nicht lesbar: '+x.message)}});
 queueMicrotask(()=>Object.assign(ACT,{
   bkf:el=>{UI.bkF=el.dataset.v||'offen';render()},
   bkzu:el=>{const u=bkL().find(x=>x.id===el.dataset.id),c=u&&bkKand(u).find(c=>c.b.id===el.dataset.b);if(c&&bkZu(u,c.b,c.sk)){commit();render()}},
@@ -10845,7 +10853,7 @@ queueMicrotask(()=>Object.assign(ACT,{
   serjetzt:el=>{const s=serL().find(x=>x.id===el.dataset.id);if(!s)return;const n=serEntwurf(s);if(!n){alert('Die Vorlage wurde gelöscht.');return}log('Wiederkehrende Rechnungen',`${s.bez}: Entwurf angelegt`);commit();go('beleg/'+n.id)},
   serlauf:()=>{const N=serLauf();if(N.length===1)go('beleg/'+N[0].id);else{render();alert(`${N.length} Entwürfe angelegt – in der Liste „Verkauf“ als Entwurf.`)}}}));
 if(typeof EB_K==='object')EB_K.serien='belege';
-{const st=document.createElement('style');st.textContent=`.bk76a{display:inline-flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.bk76a button{white-space:nowrap}nav a.nav76b,nav a.nav76s{position:relative}`;document.head.append(st)}
+{const st=document.createElement('style');st.textContent=`.bk76a{display:inline-flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.bk76a button{white-space:nowrap}.bk76d{display:inline-block;padding:0 6px;border-radius:4px;background:#fde7e9;color:#a4262c;font-size:11.5px;margin-right:4px}nav a.nav76b,nav a.nav76s{position:relative}`;document.head.append(st)}
 start();
 </script>
 </body>

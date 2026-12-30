@@ -10657,6 +10657,38 @@ function vzSetzen(){const m=$('#main');if(!m||!DB||d73()!=='r')return;VZ_KH={};f
 {const st=document.createElement('style');st.textContent=`.d73v{font-size:12.5px;line-height:1.5;color:var(--mut);white-space:normal;max-width:1100px}.d73v .vzp{margin-right:16px;display:inline-block}.d73v .vzl{font-size:11px;color:#8a8886}
 #main tr.d73q>td{border-bottom:0!important;padding-bottom:2px!important}#main tr.d73z>td{border-top:0!important;padding-top:0!important;padding-bottom:12px!important}#main tr.d73z{cursor:pointer}#main tr.d73q:hover+tr.d73z{background:#ebf3fc}body.dunkel #main tr.d73q:hover+tr.d73z{background:#26323f}
 .kkl .kk .d73v{margin-top:6px;font-size:12px}.kkl .kk .d73v .vzp{margin-right:10px}body.dunkel .d73v .vzl{color:#a19f9d}`;document.head.append(st)}
+/* Gruppen-Icons in der schmalen Seitenleiste (P77, erw.navIcons, Standard aus, Block vor start(); wirkt nur mit P68 gelöst = body.ns68z ohne .ns68o): unter ☰ #ngi mit „Überblick“ und je sichtbarer
+   Gruppe (nav .grp ohne .mweg, Icon NGI nach Gruppenname, sonst 'liste') ein Office-Icon; Klick (kein Hover, Vorgabe P68) → menuePop rechts daneben mit den sichtbaren Einträgen der Gruppe (ohne erp-navaus, auch bei zugeklappter Gruppe), Gruppe der geöffneten Seite markiert. ngiSetzen() aus Wrapper um render() */
+erwPlus({k:'navIcons',std:false,p:'Seitenleiste anpinnen (P68)',l:'Schmale Seitenleiste mit Gruppen-Icons',info:'Ist die Seitenleiste gelöst (schmale Leiste), stehen unter ☰ Icons für den Überblick und die Gruppen (Vorgänge, Projektmanagement, Stammdaten, Auswertung, Kalkulation & LV, Einstellungen). Ein Klick auf ein Icon zeigt die Einträge dieser Gruppe direkt daneben zur Auswahl, ohne das ganze Menü aufzuklappen. Die Gruppe der geöffneten Seite ist markiert. Wirkt nur zusammen mit „Seitenleiste ausblenden und anpinnen“.'});
+queueMicrotask(()=>{if(typeof EB_K!=='undefined')EB_K.navIcons='ansicht'});
+const NGI={'Vorgänge':'bon','Projektmanagement':'helm','Stammdaten':'users','Auswertung':'chart','Kalkulation & LV':'calc','Einstellungen':'gear'};
+function ngiGruppen(){const N=$('nav');if(!N)return[];const nk=N.classList.contains('nk'),aus=nk?nkL('erp-navaus'):[],G=[];let g=null;
+  if(nk)N.classList.remove('nk'); // zugeklappte Gruppen trotzdem anbieten
+  for(const el of N.children){if(el.classList.contains('grp')){g=el.classList.contains('mweg')?null:{t:el.dataset.g||el.textContent.trim(),E:[]};if(g)G.push(g);continue}
+    if(!g||el.tagName!=='A'||!el.dataset.n||el.classList.contains('mweg')||aus.includes(el.dataset.n)&&!el.classList.contains('on')||getComputedStyle(el).display==='none')continue;
+    g.E.push({l:(el.firstChild?.nodeType===3?el.firstChild.textContent:el.textContent).trim(),h:el.getAttribute('href'),on:el.classList.contains('on')})}
+  if(nk)N.classList.add('nk');return G.filter(x=>x.E.length)}
+function ngiSetzen(){const N=$('nav');if(!N)return;let w=$('#ngi');const ok=!!DB&&erw('navIcons')&&!!$('#nsk');
+  if(!ok){w?.remove();return}
+  const G=ngiGruppen(),d=N.querySelector(':scope>a[data-n="dash"]'),h=(location.hash||'').replace(/^#\/?/,'');
+  const html=(d&&!d.classList.contains('mweg')?`<a class="ngb${h==='dash'?' on':''}" href="#/dash" title="Überblick" aria-label="Überblick">${icSvg('raster')}</a>`:'')+
+    G.map((g,i)=>`<button type="button" class="ngb${g.E.some(e=>e.on)?' on':''}" data-gi="${i}" title="${esc(g.t)}" aria-label="${esc(g.t)}">${icSvg(NGI[g.t]||'liste')}</button>`).join('');
+  if(!w){w=document.createElement('div');w.id='ngi';
+    w.addEventListener('click',e=>{const b=e.target.closest('button.ngb');if(!b)return;e.preventDefault();e.stopPropagation();if(MPOP===b&&document.querySelector('.mpop')){closePop();return}const g=ngiGruppen()[+b.dataset.gi];if(!g)return;
+      menuePop(b,g.E.map(x=>({l:x.l,href:x.h,ic:x.on?'✓':''})));const m=document.querySelector('.mpop:not(.unten)');if(!m)return; // rechts neben dem Icon wie Office 365
+      const r=b.getBoundingClientRect();m.style.width='240px';m.style.left=(r.right+8+scrollX)+'px';m.style.top=Math.max(8,Math.min(r.top,innerHeight-m.offsetHeight-8))+scrollY+'px';
+      m.insertAdjacentHTML('afterbegin',`<div class="ngt">${esc(g.t)}</div>`)})}
+  if(w.dataset.h!==html){w.innerHTML=html;w.dataset.h=html}
+  const k=$('#nsk'),ziel=k.closest('#nfo')||k;if(ziel.nextElementSibling!==w)ziel.after(w)}
+{const r0=render;render=function(...a){const x=r0.apply(this,a);ngiSetzen();return x}}
+window.addEventListener('resize',()=>{if(document.body.classList.contains('loaded'))ngiSetzen()});
+{const st=document.createElement('style');st.textContent=`#ngi{display:none}
+body.ns68z:not(.ns68o) nav>#ngi{display:flex!important;flex-direction:column;align-items:center;gap:2px;margin:6px 0 0;padding-top:8px;border-top:1px solid rgba(255,255,255,.12);opacity:1!important;visibility:visible!important;pointer-events:auto!important;flex-shrink:0}
+#ngi .ngb{position:relative;width:44px;height:40px;padding:0;margin:0;display:flex;align-items:center;justify-content:center;background:none;border:1px solid transparent;border-radius:4px;color:#c8d0de;cursor:pointer;min-height:0!important;min-width:0!important;box-sizing:border-box;text-decoration:none;transition:background .15s,color .15s}
+#ngi .ngb .i53{width:20px;height:20px;color:inherit;stroke-width:1.5}#ngi .ngb:hover{background:rgba(255,255,255,.1);color:#fff}#ngi .ngb:focus-visible{border-color:#4f8ff7;outline:0}
+#ngi .ngb.on{color:#fff;background:rgba(255,255,255,.07)}#ngi .ngb.on::before{content:'';position:absolute;left:-7px;top:10px;bottom:10px;width:3px;border-radius:2px;background:#4f8ff7}
+.mpop .ngt{padding:6px 12px 6px;font-size:12px;font-weight:600;color:var(--mut);border-bottom:1px solid var(--line,#e1dfdd);margin-bottom:4px}
+@media print{#ngi{display:none!important}}`;document.head.append(st)}
 /* Zahlungs-QR-Code (P76 Teil 1, erw.zahlQR, Standard aus): EPC-QR-Code (SEPA-Überweisung, „Zahlen mit Code“ in George, ELBA usw.) auf Rechnungen (RE_V ohne GS, nicht Storno, Betrag > 0)
    und Mahnungen (mahnDoc). Inhalt qrEpc(): BCD/002/1/SCT, BIC, Empfänger (Firma), IBAN, Betrag, Verwendungszweck (Rechnungsnummer). Eigener QR-Generator qrMatrix() (Byte-Modus, Stufe M, Version 1–20),
    Bild als PNG (qrBild(), Modul 6 px) – das PDF übernimmt es wie das Logo. Beim Abschließen merkt sich die Rechnung die Bankdaten in b.zqr {iban,bic,name} (Nachdruck wie gedruckt);

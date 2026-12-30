@@ -10681,7 +10681,7 @@ function k82Felder(k){const a=`data-o="k" data-id="${k.id}"`,kfA=erw('kontaktFor
 {const v0=V.kontakt;V.kontakt=id=>{if(!erw('kontaktSpalten'))return v0(id);const k=kontakt(id),x0=ERW_X;
   ERW_X=(n,v)=>n==='kKennz'||n==='kNotizen'||(x0?x0(n,v):v);let h,kz,nt;try{h=v0(id);if(k){kz=kzKacheln(k);nt=ntKarte(k)}}finally{ERW_X=x0}
   if(!k||kmpH())return h;const a=h.indexOf('<div class="kz71">'),b=h.indexOf('<div class="card" style="padding:0"><table>');if(a<0||b<a)return h;
-  return`${h.slice(0,a)}<div class="k82">${'<div class="k82li">'+k82Felder(k)+'</div>'}<div class="k82re"><div class="card k82k"><h2>Kennzahlen</h2>${kz}</div>${nt.replace('card nt71','card nt71 k82n')}</div></div>${h.slice(b)}`}}
+  return`${h.slice(0,a)}<div class="k82">${'<div class="k82li">'+k82Felder(k)+'</div>'}<div class="k82re"><div class="card k82k"><h2>Kennzahlen</h2>${kz}</div>${nt.replace('card nt71','card nt71 k82n').replace(/>\+ Notiz<\/button>/,' class="k82p" title="Neue Notiz">＋</button>')}</div></div>${h.slice(b)}`}}
 {const st=document.createElement('style');st.textContent=`
 .k82{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start;margin-bottom:14px}
 @media(max-width:1100px){.k82{grid-template-columns:minmax(0,1fr)}}
@@ -10705,7 +10705,10 @@ function k82Felder(k){const a=`data-o="k" data-id="${k.id}"`,kfA=erw('kontaktFor
 .k82n .ntz::after{content:'';position:absolute;left:9px;top:23px;bottom:-6px;width:1px;background:var(--line)}
 .k82n .ntz:last-child::after{display:none}.k82n .ntz+.ntz{margin-top:10px}
 .k82n .ntz.fix::before{background:var(--acc)}
-body.dunkel .k82e span{background:#2b2b2b}`;document.head.append(st)}
+body.dunkel .k82e span{background:#2b2b2b}
+.k82n>.bar .sp{display:none}.k82n button.k82p{width:26px;height:26px;min-height:0;padding:0;margin-left:6px;border-radius:50%;display:inline-grid;place-items:center;font-size:16px}
+.k82n .ntk button.s{border:0;background:none;box-shadow:none;padding:2px 5px;min-height:0}.k82n .ntk button.s:hover{background:var(--acc2)}
+.k82n .ntk .sp{display:none}.k82n .ntk{gap:4px}.k82n .ntk>b{margin-right:4px}.k82n .ntk .mut{margin-right:4px}`;document.head.append(st)}
 start();
 </script>
 </body>

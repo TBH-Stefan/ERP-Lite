@@ -10688,6 +10688,110 @@ body.ns68z:not(.ns68o) nav>#ngi{display:flex!important;flex-direction:column;ali
 #ngi .ngb.on{color:#fff;background:rgba(255,255,255,.07)}#ngi .ngb.on::before{content:'';position:absolute;left:-7px;top:10px;bottom:10px;width:3px;border-radius:2px;background:#4f8ff7}
 .mpop .ngt{padding:6px 12px 6px;font-size:12px;font-weight:600;color:var(--mut);border-bottom:1px solid var(--line,#e1dfdd);margin-bottom:4px}
 @media print{#ngi{display:none!important}}`;document.head.append(st)}
+/* Land, Status, Menü-Icons (P81, Wunsch Anwender 29.12.2026, Vorbild kalkül; Schalter alle Standard aus, Block vor start()):
+   erw.kdLand – kleine Flagge (eigene Grafik, kein Emoji) vor Kunde/Lieferant: Belegliste (Spalte kontakt, Karte .kku), Kunde › Projekt (kpListe), Kontakte (name), Aufträge (kunde);
+     Land aus b.adresse.land (abgeschlossen) bzw. kontakt.land, leer = Firmenland bzw. Österreich; Zuordnung Text → Code LD81, Farben FL81 (unbekannt = Kürzel .fl81x).
+   erw.statusIcon – statusTag() als umrandetes Etikett mit Symbol (.tag.s81, Symbol nach Klasse/Text st81Ic()), body.st81.
+   erw.navIcons81 – feine einfarbige Linien-Icons vor den Einträgen der Seitenleiste (NI81: data-n → Schlüssel aus IC_P, P53), body.ni81b, Einfügen ni81Setzen() nach render(). */
+erwPlus({k:'kdLand',std:false,p:'Land, Status, Menü-Icons (P81)',l:'Land des Kunden als Flagge in den Listen',info:'Zeigt vor dem Namen von Kunde bzw. Lieferant eine kleine Flagge (Verkauf, Einkauf, Kunde › Projekt, Kontakte, Aufträge). Das Land kommt aus dem Kontakt, bei abgeschlossenen Belegen aus der gespeicherten Adresse; ohne Land gilt Österreich.'},
+  {k:'statusIcon',std:false,p:'Land, Status, Menü-Icons (P81)',l:'Status als farbiges Etikett mit Symbol',info:'Status der Belege (Entwurf, offen, bezahlt, überfällig, storniert …) als umrandetes Etikett mit Symbol in der jeweiligen Farbe.'},
+  {k:'navIcons81',std:false,p:'Land, Status, Menü-Icons (P81)',l:'Icons in der Seitenleiste',info:'Feine, einfarbige Linien-Icons (Office-365-Stil) vor jedem Eintrag der Seitenleiste.'},
+  {k:'icLinie',std:false,p:'Land, Status, Menü-Icons (P81)',l:'Alle Icons einfarbig und fein (wie kalkül)',info:'Alle Symbole im Programm in der Schriftfarbe mit feinerer Linie statt in Farbgruppen. Farbig bleiben nur die Status-Etiketten.'});
+queueMicrotask(()=>{if(typeof EB_K!=='undefined'){EB_K.kdLand='belege';EB_K.statusIcon='belege';EB_K.navIcons81='ansicht';EB_K.icLinie='ansicht'}});
+const FL81={AT:['h','#c8102e','#fff','#c8102e'],DE:['h','#000','#dd0000','#ffce00'],IT:['v','#009246','#fff','#ce2b37'],FR:['v','#0055a4','#fff','#ef4135'],BE:['v','#000','#fdda24','#ef3340'],
+  SI:['h','#fff','#005ce6','#ed1c24'],HU:['h','#ce2939','#fff','#477050'],SK:['h','#fff','#0b4ea2','#ee1c25'],HR:['h','#ff0000','#fff','#171796'],NL:['h','#ae1c28','#fff','#21468b'],LU:['h','#ef3340','#fff','#00a2e1'],
+  PL:['h','#fff','#dc143c'],LI:['h','#002b7f','#ce1126'],ES:['e','#aa151b','#f1bf00'],CH:['k','#da291c','#fff'],DK:['n','#c8102e','#fff'],SE:['n','#006aa7','#fecc00'],CZ:['c','#fff','#d7141a','#11457e']};
+const LD81={AT:'österreich oesterreich austria at a aut',DE:'deutschland germany de d deu brd',CH:'schweiz switzerland suisse ch',IT:'italien italy italia it i',FR:'frankreich france fr f',BE:'belgien belgium be b',
+  SI:'slowenien slovenia slovenija si slo',HU:'ungarn hungary hu h',SK:'slowakei slovakia sk',HR:'kroatien croatia hrvatska hr',NL:'niederlande holland netherlands nl',LU:'luxemburg luxembourg lu l',PL:'polen poland pl',
+  LI:'liechtenstein li fl',ES:'spanien spain es e',DK:'dänemark daenemark denmark dk',SE:'schweden sweden se s',CZ:'tschechien tschechische republik czechia cz cs'};
+const LD81M=new Map(Object.entries(LD81).flatMap(([c,s])=>[...s.split(' ').map(w=>[w,c]),['tschechische republik','CZ']]));
+const ld81=t=>{const s=String(t||'').trim();if(!s)return'';return LD81M.get(s.toLowerCase())||(/^[A-Za-z]{2}$/.test(s)?s.toUpperCase():'?'+s)};
+function fl81Svg(c){const f=FL81[c];if(!f)return'';const[a,...F]=f;const r=(x,y,w,h,col)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${col}"/>`;
+  const i=a==='h'?F.map((col,j)=>r(0,j*12/F.length,18,12/F.length,col)).join(''):a==='v'?F.map((col,j)=>r(j*6,0,6,12,col)).join(''):a==='e'?r(0,0,18,12,F[0])+r(0,3,18,6,F[1]):
+    a==='k'?r(0,0,18,12,F[0])+r(7.75,2.5,2.5,7,F[1])+r(5.5,4.75,7,2.5,F[1]):a==='n'?r(0,0,18,12,F[0])+r(5,0,2.2,12,F[1])+r(0,4.9,18,2.2,F[1]):r(0,0,18,6,F[0])+r(0,6,18,6,F[1])+`<path d="M0 0 9 6 0 12z" fill="${F[2]}"/>`;
+  return`<svg viewBox="0 0 18 12" aria-hidden="true">${i}</svg>`}
+function fl81(land){if(!erw('kdLand'))return'';const fa=S().firma?.land;const c=ld81(land)||ld81(fa)||'AT',t=esc(String(land||fa||'Österreich').trim());
+  return c[0]==='?'?`<span class="fl81 fl81x" title="${t}">${esc(c.slice(1,4).toUpperCase())}</span>`:FL81[c]?`<span class="fl81" title="${t}">${fl81Svg(c)}</span>`:`<span class="fl81 fl81x" title="${t}">${esc(c)}</span>`}
+const fl81B=b=>fl81(b?.fest&&b.adresse&&'land' in b.adresse?b.adresse.land:kontakt(b?.kontaktId)?.land),fl81K=kid=>fl81(kontakt(kid)?.land);
+{const t0=tabelle;tabelle=function(id,cols,rows,o={}){if(!erw('kdLand')||!Array.isArray(cols))return t0.call(this,id,cols,rows,o);
+  const w=(k,g)=>cols=cols.map(c=>c.k===k?{...c,f:x=>{const v=c.f(x);return v&&v!=='–'?g(x)+v:v}}:c);
+  if(/^belege/.test(id)){w('kontakt',fl81B);if(o?.mf){const m=o.mf;o={...o,mf:b=>String(m(b)).replace('<div class="kku">','<div class="kku">'+fl81B(b))}}}
+  else if(id==='kontakte')w('name',k=>fl81(k.land));else if(id==='auftraege')w('kunde',a=>fl81K(a.root?.kontaktId));
+  return t0.call(this,id,cols,rows,o)}}
+{const k0=kpListe;kpListe=function(...a){const h=k0.apply(this,a);return erw('kdLand')&&typeof h==='string'?h.replace(/(data-id="k:([^"]*)"><span class="kpf">[^<]*<\/span><span class="kpt">)/g,(m,x,id)=>x+fl81K(id)):h}}
+const S81_P={xk:'<circle cx="12" cy="12" r="9.5"/><path d="m9 9 6 6M15 9l-6 6"/>',ak:'<circle cx="12" cy="12" r="9.5"/><path d="M12 7.5V13M12 16.5h.01"/>',halb:'<circle cx="12" cy="12" r="9.5"/><path d="M12 2.5v19a9.5 9.5 0 0 0 0-19z" fill="currentColor" stroke="none"/>',kreis:'<circle cx="12" cy="12" r="9.5" stroke-dasharray="3 2.6"/>'};
+const s81Svg=k=>`<svg class="i53" viewBox="0 0 24 24" aria-hidden="true">${S81_P[k]||IC_P[k]||''}</svg>`;
+function st81Ic(c,t,b){t=String(t).toLowerCase();
+  if(t.startsWith('entwurf'))return'clock';if(t.startsWith('ersetzt'))return'rotr';if(t.startsWith('überfällig'))return'ak';if(t.startsWith('abgelaufen'))return'glas';if(t.startsWith('teilweise'))return'halb';
+  if(c==='ok')return'okk';if(c==='err')return'xk';if(c==='warn')return'warn';return(b?.versand||[]).length?'mail':'kreis'}
+{const s0=statusTag;statusTag=function(b,...r){const h=s0.call(this,b,...r);if(!erw('statusIcon')||typeof h!=='string')return h;
+  return h.replace(/^<span class="tag ?([^"]*)">([^<]*)/,(m,c,t)=>`<span class="tag s81${c?' '+c:''}">${s81Svg(st81Ic(c,t,b))}${t}`)}}
+const NI81={dash:'raster',schnell:'raster','belege/V':'file','belege/E':'inbox',lieferungen:'lkw',verrechnung:'calc',auftraege:'ziel',kosten:'bon',zeiten:'timer',kalender:'cal',berichte:'bau',projekte:'ordner',protokolle:'clip',
+  kontakte:'users','kontakte/K':'user','kontakte/L':'fabrik',artikel:'pkg',personal:'helm',lager:'lager',auswertung:'chart',rechnungsbuch:'buch',fibu:'bank',lvs:'liste',kbs:'calc',lvbib:'bib',export:'save',einstellungen:'gear'};
+function ni81Setzen(){const an=!!DB&&erw('navIcons81');document.body.classList.toggle('ni81b',an);
+  for(const a of document.querySelectorAll('nav>a[data-n]')){const s=a.querySelector(':scope>.ni81');if(!an){s?.remove();continue}if(s)continue;
+    const k=NI81[a.dataset.n]||'file';if(IC_P[k])a.insertAdjacentHTML('afterbegin',`<span class="ni81"><svg class="i53" viewBox="0 0 24 24" aria-hidden="true">${IC_P[k]}</svg></span>`)}}
+{const r0=render;render=function(...a){const x=r0.apply(this,a);try{ni81Setzen();document.body.classList.toggle('st81',!!DB&&erw('statusIcon'));document.body.classList.toggle('il81',!!DB&&erw('icLinie'))}catch(e){}return x}}
+{const st=document.createElement('style');st.textContent=`.fl81{display:inline-block;width:18px;height:12px;margin-right:7px;vertical-align:-1px;border-radius:2px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.14);flex:none}.fl81 svg{display:block;width:100%;height:100%}
+.fl81x{width:auto;height:auto;padding:0 3px;font-size:9.5px;line-height:13px;font-weight:600;color:#605e5c;background:#f3f2f1;vertical-align:1px;letter-spacing:.3px}
+.tag.s81{display:inline-flex;align-items:center;gap:4px;padding:1px 7px 1px 6px;border-radius:4px;border:1px solid #d1d1d1;background:#fff;color:#424242;line-height:17px}.tag.s81 .i53{width:13px;height:13px;vertical-align:0;stroke-width:1.8}
+.tag.s81.ok{background:#f1faf1;border-color:#9fd89f;color:#107c10}.tag.s81.err{background:#fdf3f4;border-color:#eeacb2;color:#c50f1f}.tag.s81.warn{background:#fff9f5;border-color:#fdcfb4;color:#bc4b09}.tag.s81.acc{background:#ebf3fc;border-color:#b4d6fa;color:#0f6cbd}
+body.dunkel .tag.s81{background:transparent;border-color:#666;color:#d6d6d6}body.dunkel .tag.s81.ok{border-color:#2f7d32;color:#6ccb5f}body.dunkel .tag.s81.err{border-color:#a4262c;color:#f1707b}body.dunkel .tag.s81.warn{border-color:#a3501b;color:#f7a46b}body.dunkel .tag.s81.acc{border-color:#2b6cb0;color:#62abf5}
+body.ni81b nav>a[data-n]{padding-left:14px;padding-right:10px;white-space:nowrap}body.ni81b nav>a.navlf[data-n],body.ni81b nav>a.navkl[data-n]{padding-left:26px}
+.ni81{display:inline-block;width:18px;margin-right:8px;text-align:center;opacity:.85}.ni81 .i53{width:16px;height:16px;vertical-align:-3px;stroke-width:1.5}nav a.on .ni81,nav a:hover .ni81{opacity:1}
+body.il81 .i53[class*=f53-]:not(.tag .i53){color:inherit}body.il81 .i53{stroke-width:1.35}body.il81 .tag.s81 .i53{stroke-width:1.7}`;document.head.append(st)}
+/* Rechnungsbuch – Einnahmen & Ausgaben (P84, erw.eaListe, Standard aus, Block vor start(); Idee kalkül „E/A Rechnung“, keine steuerliche E/A-Rechnung – die Firma bilanziert über die FiBu):
+   V.rechnungsbuch (#/rechnungsbuch, Seitenleiste a.nav84 nach „Auswertungen“ nur mit Schalter, Modul 'buch'), Zeitraum gemeinsam mit den Auswertungen (awZCtl('')/awZ('') aus P66 Teil 5),
+   Zeilen ea84Zeilen(Z): Ausgangsrechnungen zaehltUmsatz() (GS negativ über sgn) und Eingangsrechnungen (fest, nicht storniert) im Zeitraum; offen(b) in der Zeile („offen / gesamt“ brutto),
+   Etiketten Einnahme/Ausgabe + Teilzahlung/Offen/Überfällig/Bezahlt; Kopf ea84Kopf(): Einnahmen/Ausgaben netto mit USt/Vorsteuer, Saldo, Offene Posten; Filter UI.ea84 (''|V|E|o, ACT.ea84);
+   CSV über csvDownload() (ACT.ea84csv). Nur Lesen. */
+erwPlus({k:'eaListe',std:false,p:'Rechnungsbuch (P84)',l:'Rechnungsbuch: Einnahmen und Ausgaben mit offenen Beträgen',info:'Neue Seite „Rechnungsbuch“ unter Auswertung: alle Ausgangs- und Eingangsrechnungen eines Zeitraums in einer Liste, gekennzeichnet als Einnahme oder Ausgabe, mit dem offenen Betrag direkt in der Zeile (Teilzahlung, überfällig). Oben Summen netto mit Umsatzsteuer und Vorsteuer sowie die offenen Posten. Nur Anzeige; die steuerlich maßgebliche Auswertung bleibt die UVA.'});
+queueMicrotask(()=>{if(typeof EB_K==='object')EB_K.eaListe='belege';if(typeof MOD_SW==='object')MOD_SW.eaListe='buch'});
+UI.ea84=UI.ea84||'';
+function ea84Zeilen(Z){const h=isoD(),R=[];
+  for(const b of DB.belege){const v=zaehltUmsatz(b),e=b.typ==='ER'&&b.fest&&!b.storno;if(!(v||e)||!awIn(b.datum,Z))continue;
+    const s=summen(b),g=v?sgn(b):-1,o=offen(b),br=v?s.zahlbar:s.brutto,bz=bezahlt(b),f=faellig(b);
+    const st=Math.abs(o)<=0.005?'bez':o<0?'gut':f<h?'ueber':bz>0.005?'teil':'offen';
+    R.push({b,v,netto:g*(v?s.nettoEff:s.netto),ust:g*sum(v?s.steuernEff:s.steuern,t=>t.betrag),br:g*Math.abs(br),o:g*o,st,f})}
+  return R.sort((a,c)=>c.b.datum.localeCompare(a.b.datum)||String(c.b.nr).localeCompare(String(a.b.nr)))}
+const EA84_ST={bez:['ok','Bezahlt'],teil:['warn','Teilzahlung'],offen:['acc','Offen'],ueber:['err','Überfällig'],gut:['acc','Guthaben']};
+const ea84Tag=r=>`<span class="tag ${r.v?'ea84e':'ea84a'}">${r.v?'Einnahme':'Ausgabe'}</span> <span class="tag ${EA84_ST[r.st][0]}">${EA84_ST[r.st][1]}</span>`;
+const ea84Betr=r=>`<span class="${r.netto<0?'ea84m':'ea84p'}">${fmt(r.netto)}</span>`;
+const ea84Offen=r=>r.st==='bez'?'<span class="mut">–</span>':`<span class="ea84o ${r.st==='ueber'?'ea84u':''}" title="offen / Rechnungsbetrag brutto${r.st!=='gut'?', fällig '+dAT(r.f):''}"><b>${fmt(Math.abs(r.o))}</b> / ${fmt(Math.abs(r.br))}</span>`;
+function ea84Kopf(R,Z){const E=R.filter(r=>r.v),A=R.filter(r=>!r.v),en=sum(E,r=>r.netto),an=sum(A,r=>r.netto),eu=sum(E,r=>r.ust),au=sum(A,r=>r.ust);
+  const oE=R.filter(r=>r.v&&r.st!=='bez'),oA=R.filter(r=>!r.v&&r.st!=='bez'),ue=R.filter(r=>r.st==='ueber').length;
+  const k=(l,w,cls,z)=>`<div class="ea84k"><div class="ea84l">${l}</div><div class="ea84w ${cls}">${w}</div><div class="ea84z">${z}</div></div>`;
+  return`<div class="card ea84kp">${k('Einnahmen '+esc(Z.t),fmt(en)+' €','ea84p',`Umsatzsteuer: ${fmt(eu)} € · ${E.length} Rechnung${E.length===1?'':'en'}`)}
+  ${k('Ausgaben '+esc(Z.t),fmt(an)+' €','ea84m',`Vorsteuer: ${fmt(-au)} € · ${A.length} Rechnung${A.length===1?'':'en'}`)}
+  ${k('Ergebnis netto',fmt(en+an)+' €',en+an<0?'ea84m':'ea84p',`USt − Vorsteuer: ${fmt(eu+au)} € (maßgeblich ist die UVA)`)}
+  ${k('Offene Posten',fmt(sum(oE,r=>r.o))+' €','',`zu zahlen: ${fmt(-sum(oA,r=>r.o))} €${ue?` · <span class="ea84u">${ue} überfällig</span>`:''}`)}</div>`}
+V.rechnungsbuch=()=>{if(!erw('eaListe'))return`<h1>Rechnungsbuch</h1><div class="card"><p>Diese Seite ist ausgeschaltet (Einstellungen → Erweiterungen → „Rechnungsbuch (P84)“).</p></div>`;
+  if(typeof mod==='function'&&!mod('buch')&&typeof modAusHTML==='function')return modAusHTML(MODULE.find(m=>m.k==='buch'));
+  const Z=awZ(''),A=ea84Zeilen(Z),f=UI.ea84,R=A.filter(r=>!f||(f==='V'?r.v:f==='E'?!r.v:r.st!=='bez'));
+  const seg=[['','Alle'],['V','Einnahmen'],['E','Ausgaben'],['o','Offen']].map(([k,l])=>`<button class="${f===k?'on':''}" data-act="ea84" data-v="${k}">${l} <span class="mut">${k?A.filter(r=>k==='V'?r.v:k==='E'?!r.v:r.st!=='bez').length:A.length}</span></button>`).join('');
+  const cols=[{k:'nr',l:'Nr.',f:r=>esc(r.b.nr||''),m:'t'},{k:'typ',l:'Art',f:r=>esc(T[r.b.typ].bez),std:false},{k:'kd',l:'Kunde / Lieferant',f:r=>esc(r.b.adresse?.name||kName(r.b.kontaktId)),m:'t'},
+    {k:'dat',l:'Datum',f:r=>dAT(r.b.datum),m:'s'},{k:'fae',l:'Fällig',f:r=>r.st==='bez'?'':dAT(r.f),std:false},{k:'netto',l:'Betrag (netto)',n:1,f:ea84Betr,m:'z',mk:r=>'netto '+ea84Betr(r)},
+    {k:'offen',l:'Offen / brutto',n:1,f:ea84Offen,m:'u',mk:r=>r.st==='bez'?'':'offen '+ea84Offen(r)},{k:'tag',l:'Typ',f:ea84Tag,m:'b'}];
+  const fuss=vis=>`<tfoot><tr class="ea84s">${vis.map((c,i)=>`<td class="${c.n?'n':''}">${i===0?'Gesamt (netto)':c.k==='netto'?ea84Betr({netto:sum(R,r=>r.netto)}):c.k==='offen'&&(f==='V'||f==='E')?`<b>${fmt(Math.abs(sum(R,r=>r.o)))}</b>`:''}</td>`).join('')}<td></td></tr></tfoot>`;
+  return`<div class="ea84h"><h1>Rechnungsbuch</h1><div class="ea84c">${awZCtl('')}<button data-act="ea84csv">Herunterladen</button></div></div>
+  ${ea84Kopf(A,Z)}<div class="ea84f"><span class="seg">${seg}</span></div>
+  ${tabelle('rechnungsbuch',cols,R,{zeile:r=>`onclick="nav('beleg/${r.b.id}')" style="cursor:pointer"`,leer:'Keine Rechnungen in diesem Zeitraum.',fuss,kfuss:()=>`<div class="card ea84kf"><span>Gesamt (netto)</span>${ea84Betr({netto:sum(R,r=>r.netto)})}</div>`})}`};
+queueMicrotask(()=>Object.assign(ACT,{ea84:el=>{UI.ea84=el.dataset.v||'';render()},
+  ea84csv:()=>{const Z=awZ(''),R=ea84Zeilen(Z);csvDownload(`Rechnungsbuch_${Z.von}_${Z.bis}.csv`,['Nr.','Art','Kunde/Lieferant','Datum','Fällig','Typ','Netto','USt/Vorsteuer','Brutto','Offen','Status'],
+    R.map(r=>[r.b.nr||'',T[r.b.typ].bez,r.b.adresse?.name||kName(r.b.kontaktId),dAT(r.b.datum),dAT(r.f),r.v?'Einnahme':'Ausgabe',r.netto,r.ust,r.br,r.o,EA84_ST[r.st][1]]))}}));
+function ea84Nav(){const an=erw('eaListe')&&(typeof mod!=='function'||mod('buch')),a=document.querySelector('nav a.nav84');
+  if(an&&!a)document.querySelector('nav a[data-n="auswertung"]')?.insertAdjacentHTML('afterend','<a href="#/rechnungsbuch" data-n="rechnungsbuch" class="nav84">Rechnungsbuch</a>');
+  else if(!an&&a)a.remove();
+  const b=document.querySelector('nav a.nav84');if(b)b.classList.toggle('on',/^#\/rechnungsbuch/.test(location.hash))}
+{const r0=render;render=function(...a){if(DB)ea84Nav();return r0.apply(this,a)}}
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`.ea84h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;justify-content:space-between}.ea84h h1{margin-right:auto}
+.ea84c{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ea84kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.ea84k{min-width:0}
+.ea84l{font-size:12.5px;color:var(--mut)}.ea84w{font-size:26px;font-weight:600;line-height:1.3;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ea84z{font-size:12.5px}
+.ea84p{color:var(--ok)}.ea84m{color:var(--err)}.ea84u{color:var(--err)}.ea84o{color:var(--warn);white-space:nowrap}.ea84o b{font-weight:600}.ea84f{margin:4px 0 10px}
+.tag.ea84e{background:transparent;color:var(--ok);box-shadow:inset 0 0 0 1px currentColor}.tag.ea84a{background:transparent;color:var(--err);box-shadow:inset 0 0 0 1px currentColor}
+tr.ea84s td{font-weight:600;border-top:2px solid var(--line)}.ea84kf{display:flex;justify-content:space-between;font-weight:600}
+@media(max-width:1100px){.ea84kp{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.ea84w{font-size:20px}.ea84kp{gap:12px}.ea84f .seg{display:flex;flex-wrap:nowrap;width:100%}.ea84f .seg>button{flex:1 1 auto;min-width:0;white-space:nowrap;padding-left:4px;padding-right:4px;font-size:14px}}`}));
+
 start();
 </script>
 </body>

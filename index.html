@@ -10666,14 +10666,14 @@ if(typeof EB_K==='object')EB_K.belegDaneben='einkauf';
 const P83_T=['ER'],P83C=new Map();
 const p83An=b=>erw('belegDaneben')&&b&&P83_T.includes(b.typ);
 function p83Typ(a){return BLOB_TYP[(String(a?.name||a?.path||'').match(/\.(\w+)$/)||[])[1]?.toLowerCase()]||''}
-function p83HTML(b){const L=b.anhaenge||[],n=L.length,i=Math.min(Math.max(+UI.p83i||0,0),Math.max(n-1,0)),a=L[i],h=HANDY.matches,fest=b.fest;
+function p83HTML(b){const L=b.anhaenge||[],n=L.length,i=Math.min(Math.max(+UI.p83i||0,0),Math.max(n-1,0)),a=L[i],h=HANDY.matches;
   const ber=h||matchMedia('(pointer:coarse)').matches,inp=`<input type="file" id="att83" accept="image/*,application/pdf,.xml" multiple hidden>`;
   const zone=ber?`<div class="p83d tp${n?' klein':''}"><label class="btn">📷 Foto aufnehmen<input type="file" id="att83c" accept="image/*" capture="environment" hidden></label><label class="btn">📎 Datei wählen${inp}</label>${STORE.art==='cache'?'<div class="mut p83t">Test-Modus: Anhänge liegen nur in diesem Browser.</div>':''}</div>`
     :`<div class="p83d${n?' klein':''}">${n?'':`<div class="p83ic">📥</div><b>Beleg hinzufügen</b>`}<div class="mut">${n?'Weiteren Beleg hineinziehen oder ':'Rechnung als PDF oder Foto hierher ziehen oder '}<label class="p83w">Datei wählen${inp}</label></div>${STORE.art==='cache'?'<div class="mut p83t">Test-Modus: Anhänge liegen nur in diesem Browser.</div>':''}</div>`;
   if(!n)return`<div class="card p83 leer">${zone}</div>`;
   const t=p83Typ(a),art=t==='application/pdf'?'pdf':t.startsWith('image/')?'bild':'';
   return`<div class="card p83">${zone}<div class="p83k"><span class="p83n" title="${esc(a.name)}">${esc(a.name)}</span>${n>1?`<span class="p83s"><button class="s" data-act="p83i" data-i="${(i+n-1)%n}" title="voriger Beleg">‹</button><span class="mut">${i+1} von ${n}</span><button class="s" data-act="p83i" data-i="${(i+1)%n}" title="nächster Beleg">›</button></span>`:''}
-    <button class="s" data-act="attopen" data-i="${i}" title="In neuem Fenster öffnen">↗</button>${fest?'':`<button class="s d" data-act="attdel" data-i="${i}" title="Verknüpfung entfernen">🗑</button>`}</div>
+    <button class="s" data-act="attopen" data-i="${i}" title="In neuem Fenster öffnen">↗</button><button class="s d" data-act="attdel" data-i="${i}" title="Verknüpfung entfernen">🗑</button></div>
     <div class="p83f ${art}" data-p83="${esc(a.path)}" data-art="${art}">${art?'<span class="mut">Beleg wird geladen …</span>':`<p class="mut">Für diese Datei gibt es keine Vorschau. <a href="javascript:void 0" data-act="attopen" data-i="${i}">Öffnen</a></p>`}</div></div>`}
 function p83Ohne(t){const inp=t.content.querySelector('#att');if(!inp)return;const bi=inp.closest('.binfo');
   if(bi){const p=inp.closest('.bip');bi.querySelector(`.bir [data-k="${p.dataset.k}"]`)?.remove();p.remove();const r=bi.querySelector('.bir button');if(r&&!bi.querySelector('.bip.on')){r.classList.add('on');bi.querySelector(`.bip[data-k="${r.dataset.k}"]`)?.classList.add('on')}}

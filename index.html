@@ -10656,6 +10656,58 @@ function vzSetzen(){const m=$('#main');if(!m||!DB||d73()!=='r')return;VZ_KH={};f
 {const st=document.createElement('style');st.textContent=`.d73v{font-size:12.5px;line-height:1.5;color:var(--mut);white-space:normal;max-width:1100px}.d73v .vzp{margin-right:16px;display:inline-block}.d73v .vzl{font-size:11px;color:#8a8886}
 #main tr.d73q>td{border-bottom:0!important;padding-bottom:2px!important}#main tr.d73z>td{border-top:0!important;padding-top:0!important;padding-bottom:12px!important}#main tr.d73z{cursor:pointer}#main tr.d73q:hover+tr.d73z{background:#ebf3fc}body.dunkel #main tr.d73q:hover+tr.d73z{background:#26323f}
 .kkl .kk .d73v{margin-top:6px;font-size:12px}.kkl .kk .d73v .vzp{margin-right:10px}body.dunkel .d73v .vzl{color:#a19f9d}`;document.head.append(st)}
+/* Rechnungsbeleg daneben (P83, erw.belegDaneben, Standard aus; Idee kalkuel.at „Ausgabe bearbeiten“): in Eingangsrechnungen (ER) steht am Bildschirm links der angehängte Beleg
+   (PDF im Browser-Viewer, Foto als Bild; nur PDF und Rasterbilder wie blobOeffnen()), rechts die Eingabe; in „Beides“ ersetzt der Beleg die Vorschau. Am Handy steht er oben (Akkordeon b-p83).
+   Ablagefläche zum Hineinziehen bzw. Datei wählen/Foto aufnehmen → anhaengeHochladen() wie #att (Dateien in der Ablage, im Beleg nur der Pfad); Wahl des Anhangs UI.p83i (Sitzung),
+   Dateien über STORE.getFile(path), Adressen im Cache P83C. Die Karte „Anhänge“ entfällt dann (gleiche Aktionen attopen/attdel). Wrapper um V.beleg und render(). */
+erwPlus({k:'belegDaneben',std:false,p:'Rechnungsbeleg daneben (P83)',l:'Eingangsrechnung: Beleg links anzeigen, Eingabe rechts',info:'In Eingangsrechnungen steht am Bildschirm links der angehängte Rechnungsbeleg (PDF oder Foto) zum Ablesen, rechts die Eingabe. Belege lassen sich einfach hineinziehen oder auswählen, am Handy auch direkt fotografieren (dort steht der Beleg oben).'});
+if(typeof EB_K==='object')EB_K.belegDaneben='einkauf';
+const P83_T=['ER'],P83C=new Map();
+const p83An=b=>erw('belegDaneben')&&b&&P83_T.includes(b.typ);
+function p83Typ(a){return BLOB_TYP[(String(a?.name||a?.path||'').match(/\.(\w+)$/)||[])[1]?.toLowerCase()]||''}
+function p83HTML(b){const L=b.anhaenge||[],n=L.length,i=Math.min(Math.max(+UI.p83i||0,0),Math.max(n-1,0)),a=L[i],h=HANDY.matches,fest=b.fest;
+  const ber=h||matchMedia('(pointer:coarse)').matches,inp=`<input type="file" id="att83" accept="image/*,application/pdf,.xml" multiple hidden>`;
+  const zone=ber?`<div class="p83d tp${n?' klein':''}"><label class="btn">📷 Foto aufnehmen<input type="file" id="att83c" accept="image/*" capture="environment" hidden></label><label class="btn">📎 Datei wählen${inp}</label>${STORE.art==='cache'?'<div class="mut p83t">Test-Modus: Anhänge liegen nur in diesem Browser.</div>':''}</div>`
+    :`<div class="p83d${n?' klein':''}">${n?'':`<div class="p83ic">📥</div><b>Beleg hinzufügen</b>`}<div class="mut">${n?'Weiteren Beleg hineinziehen oder ':'Rechnung als PDF oder Foto hierher ziehen oder '}<label class="p83w">Datei wählen${inp}</label></div>${STORE.art==='cache'?'<div class="mut p83t">Test-Modus: Anhänge liegen nur in diesem Browser.</div>':''}</div>`;
+  if(!n)return`<div class="card p83 leer">${zone}</div>`;
+  const t=p83Typ(a),art=t==='application/pdf'?'pdf':t.startsWith('image/')?'bild':'';
+  return`<div class="card p83">${zone}<div class="p83k"><span class="p83n" title="${esc(a.name)}">${esc(a.name)}</span>${n>1?`<span class="p83s"><button class="s" data-act="p83i" data-i="${(i+n-1)%n}" title="voriger Beleg">‹</button><span class="mut">${i+1} von ${n}</span><button class="s" data-act="p83i" data-i="${(i+1)%n}" title="nächster Beleg">›</button></span>`:''}
+    <button class="s" data-act="attopen" data-i="${i}" title="In neuem Fenster öffnen">↗</button>${fest?'':`<button class="s d" data-act="attdel" data-i="${i}" title="Verknüpfung entfernen">🗑</button>`}</div>
+    <div class="p83f ${art}" data-p83="${esc(a.path)}" data-art="${art}">${art?'<span class="mut">Beleg wird geladen …</span>':`<p class="mut">Für diese Datei gibt es keine Vorschau. <a href="javascript:void 0" data-act="attopen" data-i="${i}">Öffnen</a></p>`}</div></div>`}
+function p83Ohne(t){const inp=t.content.querySelector('#att');if(!inp)return;const bi=inp.closest('.binfo');
+  if(bi){const p=inp.closest('.bip');bi.querySelector(`.bir [data-k="${p.dataset.k}"]`)?.remove();p.remove();const r=bi.querySelector('.bir button');if(r&&!bi.querySelector('.bip.on')){r.classList.add('on');bi.querySelector(`.bip[data-k="${r.dataset.k}"]`)?.classList.add('on')}}
+  else inp.closest('.card')?.remove()}
+{const vB83=V.beleg;V.beleg=id=>{const h=vB83(id),b=beleg(id);if(!p83An(b))return h;const ans=ansicht();if(ans==='vorschau')return h;
+  const t=document.createElement('template');t.innerHTML=h;p83Ohne(t);const v=p83HTML(b);
+  if(HANDY.matches){const c=[...t.content.children].find(x=>x.matches('.cols'));if(!c)return h;c.insertAdjacentHTML('beforebegin',akk('b-p83','Rechnungsbeleg',v,{offen:true,zusatz:(b.anhaenge||[]).length?'':'kein Beleg'}));return t.innerHTML}
+  const sp=[...t.content.children].find(x=>x.matches('.split'));
+  if(sp){const r=sp.querySelector(':scope>.sticky');r.innerHTML=v;r.classList.add('p83l');sp.prepend(r);sp.classList.add('p83sp');return t.innerHTML}
+  const c=[...t.content.children].find(x=>x.matches('.cols'));if(!c)return h;const w=document.createElement('div');w.className='split p83sp';w.innerHTML=`<div class="sticky p83l">${v}</div>`;c.replaceWith(w);w.append(c);c.classList.add('p83r');return t.innerHTML}}
+async function p83Laden(){for(const el of document.querySelectorAll('#main .p83f[data-p83]')){const p=el.dataset.p83,art=el.dataset.art;if(!art||el.dataset.ok)continue;el.dataset.ok=1;
+  try{let u=P83C.get(p);if(!u){const f=await STORE.getFile(p);if(!f)throw new Error('Datei nicht gefunden');const a=(beleg(curBeleg()?.id)?.anhaenge||[]).find(x=>x.path===p);
+      u=URL.createObjectURL(new Blob([f],{type:p83Typ(a)||p83Typ({path:p})}));P83C.set(p,u)}
+    if(!el.isConnected)continue;
+    el.innerHTML=art==='pdf'?`<iframe src="${u}#view=FitH&navpanes=0" title="Rechnungsbeleg"></iframe>`:`<img src="${u}" alt="Rechnungsbeleg">`}
+  catch(e){el.innerHTML=`<p class="mut">Beleg konnte nicht geladen werden (${esc(e.message)}).</p>`}}}
+{const r0=render;render=function(...a){const x=r0.apply(this,a);if(erw('belegDaneben')&&document.querySelector('#main .p83f'))p83Laden();return x}}
+function p83Dazu(files){const b=curBeleg();if(!b||!files?.length)return;UI.p83i=(b.anhaenge||[]).length;anhaengeHochladen(b,[...files])}
+queueMicrotask(()=>Object.assign(ACT,{p83i:el=>{UI.p83i=+el.dataset.i;render()}}));
+document.addEventListener('change',e=>{if(e.target.id!=='att83'&&e.target.id!=='att83c')return;e.stopPropagation();p83Dazu(e.target.files)},true);
+document.addEventListener('dragover',e=>{const z=e.target.closest?.('.p83');if(!z||![...(e.dataTransfer?.types||[])].includes('Files'))return;e.preventDefault();e.dataTransfer.dropEffect='copy';z.classList.add('ueber')});
+document.addEventListener('dragleave',e=>{const z=e.target.closest?.('.p83');if(z&&!z.contains(e.relatedTarget))z.classList.remove('ueber')});
+document.addEventListener('drop',e=>{const z=e.target.closest?.('.p83');if(!z||!e.dataTransfer?.files?.length)return;e.preventDefault();z.classList.remove('ueber');p83Dazu(e.dataTransfer.files)});
+{const st=document.createElement('style');st.textContent=`.split.p83sp{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.split.p83sp>.p83r{grid-template-columns:1fr}
+.split .sticky.p83l{overflow:visible}.p83{padding:12px;display:flex;flex-direction:column;gap:10px}.split .p83l .p83{height:calc(100vh - 20px);margin:0}.split .p83l .p83.leer{height:auto}.p83d.tp{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px;padding:12px}.p83d.tp .btn{margin:0}
+.p83d{border:1px dashed #c8c6c4;border-radius:6px;background:#faf9f8;text-align:center;padding:26px 14px;display:flex;flex-direction:column;gap:6px;align-items:center;color:var(--ink)}
+.p83d.klein{padding:8px 12px;flex-direction:row;justify-content:center;font-size:13px}.p83d .p83ic{font-size:30px;line-height:1;color:var(--acc)}.p83d .p83ic .i53{width:34px;height:34px}
+.p83.ueber .p83d{border-color:var(--acc);background:var(--acc2)}.p83w{color:var(--acc);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.p83d.klein{flex-wrap:wrap;gap:2px 6px}.p83d .p83t{font-size:12px;flex-basis:100%}
+.p83k{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:4px;padding:4px 6px 4px 10px}.p83k .p83n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
+.p83k .p83s{display:flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap}
+.p83f{flex:1;min-height:320px;background:#f3f2f1;border-radius:4px;display:flex;align-items:center;justify-content:center;overflow:auto}
+.p83f iframe{width:100%;height:100%;min-height:320px;border:0;background:#fff;align-self:stretch}.p83f.bild{align-items:flex-start}.p83f img{max-width:100%;height:auto;display:block;margin:0 auto;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.p83f p{padding:16px;text-align:center}
+@media(max-width:760px){.p83f{min-height:0;max-height:70vh}.p83f.pdf{height:70vh}.p83d{padding:16px 10px}}`;document.head.append(st)}
 start();
 </script>
 </body>

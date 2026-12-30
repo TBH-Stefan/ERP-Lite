@@ -10709,6 +10709,58 @@ function lo79Setzen(){const m=$('#main');if(!m||!DB||!erw('listeOffen'))return;c
 {const st=document.createElement('style');st.textContent=`#main tr.lo79>td{background:rgba(229,186,96,.13)}#main tr.lo79u>td{background:rgba(209,52,56,.08)}#main tr.lo79:hover>td{background:rgba(229,186,96,.22)}#main tr.lo79u:hover>td{background:rgba(209,52,56,.14)}
 #main .kk.lo79,#main .lo79>.kk{background:rgba(229,186,96,.13)}#main .kk.lo79u,#main .lo79u>.kk{background:rgba(209,52,56,.08)}
 body.dunkel #main tr.lo79>td,body.dunkel #main .kk.lo79{background:rgba(229,186,96,.12)}body.dunkel #main tr.lo79u>td,body.dunkel #main .kk.lo79u{background:rgba(255,107,94,.12)}`;document.head.append(st)}
+/* Rechnungsbuch – Einnahmen & Ausgaben (P84, erw.eaListe, Standard aus, Block vor start(); Idee kalkül „E/A Rechnung“, keine steuerliche E/A-Rechnung – die Firma bilanziert über die FiBu):
+   V.rechnungsbuch (#/rechnungsbuch, Seitenleiste a.nav84 nach „Auswertungen“ nur mit Schalter, Modul 'buch'), Zeitraum gemeinsam mit den Auswertungen (awZCtl('')/awZ('') aus P66 Teil 5),
+   Zeilen ea84Zeilen(Z): Ausgangsrechnungen zaehltUmsatz() (GS negativ über sgn) und Eingangsrechnungen (fest, nicht storniert) im Zeitraum; offen(b) in der Zeile („offen / gesamt“ brutto),
+   Etiketten Einnahme/Ausgabe + Teilzahlung/Offen/Überfällig/Bezahlt; Kopf ea84Kopf(): Einnahmen/Ausgaben netto mit USt/Vorsteuer, Saldo, Offene Posten; Filter UI.ea84 (''|V|E|o, ACT.ea84);
+   CSV über csvDownload() (ACT.ea84csv). Nur Lesen. */
+erwPlus({k:'eaListe',std:false,p:'Rechnungsbuch (P84)',l:'Rechnungsbuch: Einnahmen und Ausgaben mit offenen Beträgen',info:'Neue Seite „Rechnungsbuch“ unter Auswertung: alle Ausgangs- und Eingangsrechnungen eines Zeitraums in einer Liste, gekennzeichnet als Einnahme oder Ausgabe, mit dem offenen Betrag direkt in der Zeile (Teilzahlung, überfällig). Oben Summen netto mit Umsatzsteuer und Vorsteuer sowie die offenen Posten. Nur Anzeige; die steuerlich maßgebliche Auswertung bleibt die UVA.'});
+queueMicrotask(()=>{if(typeof EB_K==='object')EB_K.eaListe='belege';if(typeof MOD_SW==='object')MOD_SW.eaListe='buch'});
+UI.ea84=UI.ea84||'';
+function ea84Zeilen(Z){const h=isoD(),R=[];
+  for(const b of DB.belege){const v=zaehltUmsatz(b),e=b.typ==='ER'&&b.fest&&!b.storno;if(!(v||e)||!awIn(b.datum,Z))continue;
+    const s=summen(b),g=v?sgn(b):-1,o=offen(b),br=v?s.zahlbar:s.brutto,bz=bezahlt(b),f=faellig(b);
+    const st=Math.abs(o)<=0.005?'bez':o<0?'gut':f<h?'ueber':bz>0.005?'teil':'offen';
+    R.push({b,v,netto:g*(v?s.nettoEff:s.netto),ust:g*sum(v?s.steuernEff:s.steuern,t=>t.betrag),br:g*Math.abs(br),o:g*o,st,f})}
+  return R.sort((a,c)=>c.b.datum.localeCompare(a.b.datum)||String(c.b.nr).localeCompare(String(a.b.nr)))}
+const EA84_ST={bez:['ok','Bezahlt'],teil:['warn','Teilzahlung'],offen:['acc','Offen'],ueber:['err','Überfällig'],gut:['acc','Guthaben']};
+const ea84Tag=r=>`<span class="tag ${r.v?'ea84e':'ea84a'}">${r.v?'Einnahme':'Ausgabe'}</span> <span class="tag ${EA84_ST[r.st][0]}">${EA84_ST[r.st][1]}</span>`;
+const ea84Betr=r=>`<span class="${r.netto<0?'ea84m':'ea84p'}">${fmt(r.netto)}</span>`;
+const ea84Offen=r=>r.st==='bez'?'<span class="mut">–</span>':`<span class="ea84o ${r.st==='ueber'?'ea84u':''}" title="offen / Rechnungsbetrag brutto${r.st!=='gut'?', fällig '+dAT(r.f):''}"><b>${fmt(Math.abs(r.o))}</b> / ${fmt(Math.abs(r.br))}</span>`;
+function ea84Kopf(R,Z){const E=R.filter(r=>r.v),A=R.filter(r=>!r.v),en=sum(E,r=>r.netto),an=sum(A,r=>r.netto),eu=sum(E,r=>r.ust),au=sum(A,r=>r.ust);
+  const oE=R.filter(r=>r.v&&r.st!=='bez'),oA=R.filter(r=>!r.v&&r.st!=='bez'),ue=R.filter(r=>r.st==='ueber').length;
+  const k=(l,w,cls,z)=>`<div class="ea84k"><div class="ea84l">${l}</div><div class="ea84w ${cls}">${w}</div><div class="ea84z">${z}</div></div>`;
+  return`<div class="card ea84kp">${k('Einnahmen '+esc(Z.t),fmt(en)+' €','ea84p',`Umsatzsteuer: ${fmt(eu)} € · ${E.length} Rechnung${E.length===1?'':'en'}`)}
+  ${k('Ausgaben '+esc(Z.t),fmt(an)+' €','ea84m',`Vorsteuer: ${fmt(-au)} € · ${A.length} Rechnung${A.length===1?'':'en'}`)}
+  ${k('Ergebnis netto',fmt(en+an)+' €',en+an<0?'ea84m':'ea84p',`USt − Vorsteuer: ${fmt(eu+au)} € (maßgeblich ist die UVA)`)}
+  ${k('Offene Posten',fmt(sum(oE,r=>r.o))+' €','',`zu zahlen: ${fmt(-sum(oA,r=>r.o))} €${ue?` · <span class="ea84u">${ue} überfällig</span>`:''}`)}</div>`}
+V.rechnungsbuch=()=>{if(!erw('eaListe'))return`<h1>Rechnungsbuch</h1><div class="card"><p>Diese Seite ist ausgeschaltet (Einstellungen → Erweiterungen → „Rechnungsbuch (P84)“).</p></div>`;
+  if(typeof mod==='function'&&!mod('buch')&&typeof modAusHTML==='function')return modAusHTML(MODULE.find(m=>m.k==='buch'));
+  const Z=awZ(''),A=ea84Zeilen(Z),f=UI.ea84,R=A.filter(r=>!f||(f==='V'?r.v:f==='E'?!r.v:r.st!=='bez'));
+  const seg=[['','Alle'],['V','Einnahmen'],['E','Ausgaben'],['o','Offen']].map(([k,l])=>`<button class="${f===k?'on':''}" data-act="ea84" data-v="${k}">${l} <span class="mut">${k?A.filter(r=>k==='V'?r.v:k==='E'?!r.v:r.st!=='bez').length:A.length}</span></button>`).join('');
+  const cols=[{k:'nr',l:'Nr.',f:r=>esc(r.b.nr||''),m:'t'},{k:'typ',l:'Art',f:r=>esc(T[r.b.typ].bez),std:false},{k:'kd',l:'Kunde / Lieferant',f:r=>esc(r.b.adresse?.name||kName(r.b.kontaktId)),m:'t'},
+    {k:'dat',l:'Datum',f:r=>dAT(r.b.datum),m:'s'},{k:'fae',l:'Fällig',f:r=>r.st==='bez'?'':dAT(r.f),std:false},{k:'netto',l:'Betrag (netto)',n:1,f:ea84Betr,m:'z',mk:r=>'netto '+ea84Betr(r)},
+    {k:'offen',l:'Offen / brutto',n:1,f:ea84Offen,m:'u',mk:r=>r.st==='bez'?'':'offen '+ea84Offen(r)},{k:'tag',l:'Typ',f:ea84Tag,m:'b'}];
+  const fuss=vis=>`<tfoot><tr class="ea84s">${vis.map((c,i)=>`<td class="${c.n?'n':''}">${i===0?'Gesamt (netto)':c.k==='netto'?ea84Betr({netto:sum(R,r=>r.netto)}):c.k==='offen'&&(f==='V'||f==='E')?`<b>${fmt(Math.abs(sum(R,r=>r.o)))}</b>`:''}</td>`).join('')}<td></td></tr></tfoot>`;
+  return`<div class="ea84h"><h1>Rechnungsbuch</h1><div class="ea84c">${awZCtl('')}<button data-act="ea84csv">Herunterladen</button></div></div>
+  ${ea84Kopf(A,Z)}<div class="ea84f"><span class="seg">${seg}</span></div>
+  ${tabelle('rechnungsbuch',cols,R,{zeile:r=>`onclick="nav('beleg/${r.b.id}')" style="cursor:pointer"`,leer:'Keine Rechnungen in diesem Zeitraum.',fuss,kfuss:()=>`<div class="card ea84kf"><span>Gesamt (netto)</span>${ea84Betr({netto:sum(R,r=>r.netto)})}</div>`})}`};
+queueMicrotask(()=>Object.assign(ACT,{ea84:el=>{UI.ea84=el.dataset.v||'';render()},
+  ea84csv:()=>{const Z=awZ(''),R=ea84Zeilen(Z);csvDownload(`Rechnungsbuch_${Z.von}_${Z.bis}.csv`,['Nr.','Art','Kunde/Lieferant','Datum','Fällig','Typ','Netto','USt/Vorsteuer','Brutto','Offen','Status'],
+    R.map(r=>[r.b.nr||'',T[r.b.typ].bez,r.b.adresse?.name||kName(r.b.kontaktId),dAT(r.b.datum),dAT(r.f),r.v?'Einnahme':'Ausgabe',r.netto,r.ust,r.br,r.o,EA84_ST[r.st][1]]))}}));
+function ea84Nav(){const an=erw('eaListe')&&(typeof mod!=='function'||mod('buch')),a=document.querySelector('nav a.nav84');
+  if(an&&!a)document.querySelector('nav a[data-n="auswertung"]')?.insertAdjacentHTML('afterend','<a href="#/rechnungsbuch" data-n="rechnungsbuch" class="nav84">Rechnungsbuch</a>');
+  else if(!an&&a)a.remove();
+  const b=document.querySelector('nav a.nav84');if(b)b.classList.toggle('on',/^#\/rechnungsbuch/.test(location.hash))}
+{const r0=render;render=function(...a){if(DB)ea84Nav();return r0.apply(this,a)}}
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`.ea84h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;justify-content:space-between}.ea84h h1{margin-right:auto}
+.ea84c{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ea84kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.ea84k{min-width:0}
+.ea84l{font-size:12.5px;color:var(--mut)}.ea84w{font-size:26px;font-weight:600;line-height:1.3;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ea84z{font-size:12.5px}
+.ea84p{color:var(--ok)}.ea84m{color:var(--err)}.ea84u{color:var(--err)}.ea84o{color:var(--warn);white-space:nowrap}.ea84o b{font-weight:600}.ea84f{margin:4px 0 10px}
+.tag.ea84e{background:transparent;color:var(--ok);box-shadow:inset 0 0 0 1px currentColor}.tag.ea84a{background:transparent;color:var(--err);box-shadow:inset 0 0 0 1px currentColor}
+tr.ea84s td{font-weight:600;border-top:2px solid var(--line)}.ea84kf{display:flex;justify-content:space-between;font-weight:600}
+@media(max-width:1100px){.ea84kp{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.ea84w{font-size:20px}.ea84kp{gap:12px}.ea84f .seg{display:flex;flex-wrap:nowrap;width:100%}.ea84f .seg>button{flex:1 1 auto;min-width:0;white-space:nowrap;padding-left:4px;padding-right:4px;font-size:14px}}`}));
+
 start();
 </script>
 </body>

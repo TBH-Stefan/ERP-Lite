@@ -10656,6 +10656,56 @@ function vzSetzen(){const m=$('#main');if(!m||!DB||d73()!=='r')return;VZ_KH={};f
 {const st=document.createElement('style');st.textContent=`.d73v{font-size:12.5px;line-height:1.5;color:var(--mut);white-space:normal;max-width:1100px}.d73v .vzp{margin-right:16px;display:inline-block}.d73v .vzl{font-size:11px;color:#8a8886}
 #main tr.d73q>td{border-bottom:0!important;padding-bottom:2px!important}#main tr.d73z>td{border-top:0!important;padding-top:0!important;padding-bottom:12px!important}#main tr.d73z{cursor:pointer}#main tr.d73q:hover+tr.d73z{background:#ebf3fc}body.dunkel #main tr.d73q:hover+tr.d73z{background:#26323f}
 .kkl .kk .d73v{margin-top:6px;font-size:12px}.kkl .kk .d73v .vzp{margin-right:10px}body.dunkel .d73v .vzl{color:#a19f9d}`;document.head.append(st)}
+/* Kontakt zweispaltig (P82, erw.kontaktSpalten, Standard aus; Vorbild kalkül „Kunde bearbeiten“): äußerster Wrapper um V.kontakt.
+   Ab 761 px (nicht kmpH()) links die Felder direkt bearbeitbar (k82Felder(): „Kundendetails“ mit Art als Segment, Person/Briefanrede, „Konditionen“), rechts Kennzahlen (kzKacheln) und Notizen
+   als Zeitleiste (ntKarte, Klasse .k82n); darunter Belege und die weiteren Karten. Kennzahlen und Notizen (P71) gelten dabei immer (ERW_X nur während des Zeichnens), am Handy untereinander.
+   Felder über den Setter 'k' wie kontaktFelder(); Datenmodell unverändert. Nutzt P71 (vorher zurücknehmen). */
+erwPlus({k:'kontaktSpalten',std:false,p:'Kunden & Lieferanten (P82)',l:'Kontakt zweispaltig: Details links, Kennzahlen und Notizen rechts',info:'Im Kunden bzw. Lieferanten stehen links die Angaben zum Bearbeiten (Kundendetails, Person und Briefanrede, Konditionen), rechts die Kennzahlen und die Notizen als Zeitleiste, darunter die Belege. Kennzahlen und Notizen sind dabei immer eingeschaltet. Am Handy steht alles untereinander.'});
+Object.assign(EB_K,{kontaktSpalten:'kontakte'});
+function k82Felder(k){const a=`data-o="k" data-id="${k.id}"`,kfA=erw('kontaktForm'),pv=k.kundenart==='privat',L=k.typ!=='K',Kd=k.typ!=='L';
+  const z=(l,h,cls='')=>`<span class="k82l">${l}</span><div class="k82v ${cls}">${h}</div>`,i=(f,ph='',t='text')=>`<input type="${t}" ${a} data-f="${f}" value="${esc(k[f]??'')}"${ph?` placeholder="${esc(ph)}"`:''}>`;
+  const e=(f,u,ph='')=>`<div class="k82e">${i(f,ph,'number')}<span>${u}</span></div>`;
+  const seg=`<div class="k82s">${[['B2B','Unternehmen'],['privat','Privatperson']].map(([w,l])=>`<label><input type="radio" name="k82art" ${a} data-f="kundenart" value="${w}"${(k.kundenart||'B2B')===w?' checked':''}><span>${l}</span></label>`).join('')}</div>`;
+  const nrL=k.typ==='L'?'Lieferanten-Nr.':k.typ==='KL'?'Kunden-/Lief.-Nr.':'Kunden-Nr.';
+  return`<div class="card k82d"><h2>${k.typ==='L'?'Lieferantendetails':'Kundendetails'}</h2><div class="k82g">
+    <div class="k82c">${z('Art',seg)}${z(kfA?pv?'Name *':'Firma *':'Name / Firma *',i('name'))}${kfA&&pv?'':z('Zusatz',i('zusatz','z. H.'))}${z('Straße *',i('strasse'))}${z('PLZ / Ort *',`<div class="k82po">${i('plz','PLZ')}${i('ort','Ort')}</div>`)}${z('Land *',i('land'))}</div>
+    <div class="k82c">${kfA&&pv?'':z('UID',i('uid',pv?'':'ATU…'))}${z(nrL,i('nr'))}${z('Typ',`<select ${a} data-f="typ">${opt('K','Kunde',k.typ)}${opt('L','Lieferant',k.typ)}${opt('KL','Kunde + Lieferant',k.typ)}</select>`)}${z('Telefon',i('tel','','tel'))}${z('E-Mail',i('email','','email'))}</div></div>
+    ${adrHinweis(k)}${kontaktFehlt(k).length?`<div class="hint">Pflichtangaben fehlen: ${kontaktFehlt(k).join(', ')} (für Rechnungen nötig).</div>`:''}
+    <div class="k82c k82b">${z('Bemerkung',`<textarea ${a} data-f="notiz" rows="2">${esc(k.notiz||'')}</textarea>`)}</div>
+    ${kontaktPers(k)}</div>
+  <div class="card k82d"><h2>Konditionen</h2><div class="k82g">
+    <div class="k82c">${z('Zahlungsziel',e('zahlungsziel','Tage'))}${Kd?z('Kundenrabatt',e('rabatt','%')):''}</div>
+    <div class="k82c">${z('Skonto',e('skonto','%','Skontosatz'))}${z('Skontofrist',e('skontoTage','Tage','innerhalb von'))}</div></div>
+    ${L?`<div class="k82c k82b">${z('Unsere Kunden-Nr.',i('kdNrLief','beim Lieferanten'))}</div>`:''}
+    <p class="mut" style="margin:8px 0 0;font-size:12px">Werden in neue Belege übernommen.</p></div>`}
+{const v0=V.kontakt;V.kontakt=id=>{if(!erw('kontaktSpalten'))return v0(id);const k=kontakt(id),x0=ERW_X;
+  ERW_X=(n,v)=>n==='kKennz'||n==='kNotizen'||(x0?x0(n,v):v);let h,kz,nt;try{h=v0(id);if(k){kz=kzKacheln(k);nt=ntKarte(k)}}finally{ERW_X=x0}
+  if(!k||kmpH())return h;const a=h.indexOf('<div class="kz71">'),b=h.indexOf('<div class="card" style="padding:0"><table>');if(a<0||b<a)return h;
+  return`${h.slice(0,a)}<div class="k82">${'<div class="k82li">'+k82Felder(k)+'</div>'}<div class="k82re"><div class="card k82k"><h2>Kennzahlen</h2>${kz}</div>${nt.replace('card nt71','card nt71 k82n')}</div></div>${h.slice(b)}`}}
+{const st=document.createElement('style');st.textContent=`
+.k82{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start;margin-bottom:14px}
+@media(max-width:1100px){.k82{grid-template-columns:minmax(0,1fr)}}
+.k82 .card{margin:0 0 14px}.k82 .card h2{margin:0 0 12px;font-size:15px;font-weight:600}
+.k82g{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px 24px}
+.k82c{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 10px;align-items:center;align-content:start}
+.k82c.k82b{margin-top:8px}.k82g .k82c .k82l,.k82c .k82l{text-align:right;color:var(--mut);font-size:13px;min-width:92px}
+.k82v>input,.k82v>select,.k82v>textarea{width:100%;box-sizing:border-box;margin:0}
+.k82po{display:grid;grid-template-columns:90px minmax(0,1fr);gap:6px}.k82po input{width:100%;box-sizing:border-box;margin:0}
+.k82e{display:flex}.k82e input{flex:1;min-width:0;margin:0;border-top-right-radius:0;border-bottom-right-radius:0}
+.k82e span{display:flex;align-items:center;padding:0 10px;border:1px solid var(--line);border-left:0;border-radius:0 4px 4px 0;background:#f5f5f5;color:var(--mut);font-size:13px;min-width:34px;justify-content:center}
+.k82s{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.k82s label{margin:0;position:relative}.k82s input{position:absolute;opacity:0;pointer-events:none}
+.k82s span{display:block;padding:5px 14px;font-size:13px;cursor:pointer;color:var(--ink);border-left:1px solid var(--line)}.k82s label:first-child span{border-left:0}
+.k82s input:checked+span{background:var(--acc);color:#fff;font-weight:600}.k82s input:focus-visible+span{outline:2px solid var(--acc);outline-offset:-2px}
+.k82 .k82d details{margin-top:10px}
+.k82k .kz71{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}.k82k .kz71 .kz{width:auto;max-width:none;margin:0}
+.k82k .kzf{margin:8px 0 0}
+.nt71.k82n .ntz,.nt71.k82n .ntz.fix{position:relative;padding:2px 0 2px 24px;margin:0;border:0;background:none;border-radius:0}
+.k82n .ntz::before{content:'';position:absolute;left:4px;top:9px;width:8px;height:8px;border-radius:50%;border:2px solid var(--acc);background:var(--card)}
+.k82n .ntz::after{content:'';position:absolute;left:9px;top:23px;bottom:-6px;width:1px;background:var(--line)}
+.k82n .ntz:last-child::after{display:none}.k82n .ntz+.ntz{margin-top:10px}
+.k82n .ntz.fix::before{background:var(--acc)}
+body.dunkel .k82e span{background:#2b2b2b}`;document.head.append(st)}
 start();
 </script>
 </body>

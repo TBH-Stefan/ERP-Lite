@@ -11141,6 +11141,121 @@ EB_KARTE.push([/^e-ans\||\|Meine Ansicht/,'ansicht']);
   for(const l of C.querySelectorAll('label.mweg')){const c=l.closest('.egp')||l.closest('details')||l.parentElement;if(c&&c.id!=='erw'&&!c.querySelector('label:not(.mweg) input[data-f^="erw."]'))c.classList.add('mweg')}
   const d=document.createElement('div');d.append(C);return d.innerHTML}}
 {const k0=modKarte;modKarte=function(...a){const h=k0.apply(this,a);return DB&&p75An()?h+p75Karte():h}}
+/* E-Rechnung erstellen (P78, erw.eRechnung, Standard aus, Block vor start()): abgeschlossene AR/TR/RE/SR/GS (auch Storno) als ebInterface 6.1 für e-rechnung.gv.at (Bund) und andere öffentliche Auftraggeber.
+   Kontakt k.eRech (''|'bund'|'oeff'), k.lfNrKunde (Lieferantennummer beim Kunden; Karte im Wrapper um V.kontakt); Beleg b.auftragsRef (Kopfdaten über Wrapper um kbBelegFeld, leer = aus der Belegkette erRef()),
+   b.erech {art,ref,lfNr,pos:{<Zeile>:Bestellpos.},pdf} (nur Ausgabe, auch am abgeschlossenen Beleg, nie im Druck). erZeilen() wie summen() (ohne Optionen/Alternativen, Pauschalgruppe = eine Zeile, SR: Abzüge je Steuersatz negativ),
+   erXML(b,o) aus b.adresse/b.fix bzw. S().firma, erPruef(b,o) → {f:[Fehler],w:[Hinweise]} nach den Befüllregeln des Bundes (Stand 30.12.2026). Ausgabe erAusgabe(b) (ACT.erech: ⋯-Menü bzw. Knopf nach „PDF speichern“):
+   XML-Datei (am iPhone Teilen-Blatt), danach das PDF über belegPDF() als Beilage (ebInterface 6.1 kann keine Beilage enthalten, im USP „Anlagen hinzufügen“); Archiv (P38) zusätzlich <PDF-Name>_ebInterface.xml, nie überschrieben. */
+erwPlus({k:'eRechnung',std:false,p:'E-Rechnung (P78)',l:'E-Rechnung erstellen (ebInterface für öffentliche Auftraggeber)',info:'Abgeschlossene Rechnungen, Teil-, Anzahlungs- und Schlussrechnungen, Gutschriften und Stornos lassen sich als E-Rechnung (ebInterface 6.1) speichern und im Unternehmensserviceportal bei e-rechnung.gv.at hochladen. Beim Kunden „E-Rechnung“ und die Lieferantennummer eintragen, im Beleg die Auftragsreferenz. Das Programm prüft vorher die Vorgaben des Bundes.'});
+queueMicrotask(()=>{if(typeof EB_K==='object')EB_K.eRechnung='belege';if(typeof MOD_SW==='object')MOD_SW.eRechnung='verkauf'});
+const ER_DT={RE:'Invoice',AR:'InvoiceForAdvancePayment',TR:'InvoiceForPartialDelivery',SR:'FinalSettlement',GS:'CreditMemo'};
+const ER_ART=[['','nein'],['bund','ja, Bund (e-rechnung.gv.at)'],['oeff','ja, andere öffentliche Stelle']];
+const ER_LAND={'österreich':'AT','oesterreich':'AT','austria':'AT','deutschland':'DE','germany':'DE','schweiz':'CH','italien':'IT','slowenien':'SI','ungarn':'HU','slowakei':'SK','tschechien':'CZ','liechtenstein':'LI','kroatien':'HR','polen':'PL','frankreich':'FR','niederlande':'NL','belgien':'BE'};
+const erLand=l=>{const s=pT(l).toLowerCase();return ER_LAND[s]||(/^[a-z]{2}$/.test(s)?s.toUpperCase():s?'':'AT')};
+const erX=s=>String(s??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+const erT=s=>String(s??'').replace(/<br\s*\/?>|<\/p>|<\/div>|<\/li>/gi,'\n').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&').replace(/[ \t]+/g,' ').replace(/\s*\n\s*/g,'\n').trim();
+const erN=(x,d=2)=>{const v=Math.round((+x||0)*10**d)/10**d;return(Object.is(v,-0)?0:v).toFixed(d)},erN4=x=>String(+erN(x,4)); // Decimal2 bzw. Decimal4 (ohne Nullen am Ende)
+const erDez=x=>{const s=String(Math.round((+x||0)*1e8)/1e8),i=s.indexOf('.');return i<0||/e/.test(s)?0:s.length-i-1}; // Nachkommastellen
+const erBund=r=>/^\d{10}$/.test(r)||/^[A-Za-z0-9]{3}$/.test(r)||/^[A-Za-z0-9]{3}:.{1,50}$/.test(r); // Auftragsreferenz Bund: Bestellnummer, Einkäufergruppe oder EKG:Referenz
+const erBest=(o)=>o.art==='bund'&&/^\d{10}$/.test(pT(o.ref)); // Bestellnummer → Bestellpositionsnummer je Zeile
+function erRef(b){let x=b;for(let i=0;x&&i<30;i++){if(pT(x.auftragsRef))return pT(x.auftragsRef);x=beleg(x.stornoVon)||beleg(x.vorgaengerId)}return''}
+function erLeist(b){const t=String(b.leistung||''),D=[...t.matchAll(/(\d{1,2})\.(\d{1,2})\.(\d{4})/g)].map(m=>`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`).concat([...t.matchAll(/\d{4}-\d{2}-\d{2}/g)].map(m=>m[0])).filter(d=>!isNaN(Date.parse(d))).sort();
+  return D.length>1&&D[0]!==D[D.length-1]?{von:D[0],bis:D[D.length-1]}:D.length?{am:D[0]}:{am:b.datum,ers:1}}
+function erZeilen(b,s=summen(b)){const gi=s.gi,Z=[],nr=posNummern(b);
+  for(const p of b.pos){if(p.art==='T')continue;
+    if(p.art==='G'){if(+p.pauschal>0&&!p.kz){const g=r2(+p.pauschal);Z.push({k:p.id,nr:nr[p.id],bez:pT(p.bez)||'Gruppe',txt:'',menge:1,einh:'pauschal',ep:g,pe:1,basis:g,gp:g,rab:0,st:p.steuer||S().stdSteuer})}continue}
+    const g=gi.grp[p.id];if(effKz(p,gi)||(g&&+g.pauschal>0))continue;
+    const pe=peW(p.pe),ep=pe>1?r2((+p.ep||0)*pe):(+p.ep||0),m=+p.menge||0;
+    Z.push({k:p.id,nr:nr[p.id],bez:pT(p.bez),txt:erT(p.text),an:pT(p.nr),menge:m,einh:pT(p.einheit)||'Stk',ep,pe,basis:r2(m*ep/pe),gp:posGP(p),rab:+p.rabatt||0,st:p.steuer})}
+  if(b.typ==='SR')for(const a of s.abz||[])for(const t of a.steuern||[])if(+t.basis)Z.push({k:`abz:${a.id}:${t.code}`,bez:`abzüglich ${T[a.typ]?.bez||'Rechnung'} ${a.nr} vom ${dAT(a.datum)}`,txt:'',menge:1,einh:'pauschal',ep:-t.basis,pe:1,basis:-t.basis,gp:-t.basis,rab:0,st:t.code});
+  return Z}
+const erKat=(c,satz)=>c==='RC'?'AE':c==='IGL'?'K':+satz>0?'S':'E'; // UNCL 5305: Normalsatz, Reverse Charge, ig. Lieferung, steuerfrei
+const erAdr=b=>b.adresse&&Object.keys(b.adresse).length?b.adresse:adressSnapshot(kontakt(b.kontaktId));
+const erSto=b=>b.typ==='GS'&&b.stornoVon?beleg(b.stornoVon):null;
+const erPlz=s=>pT(s).replace(/^[A-Za-z]{1,3}\s*-\s*/,''); // „A-1010“ → 1010
+const erIBAN=s=>String(s||'').replace(/\s+/g,'').toUpperCase();
+const erDT=b=>{const o=erSto(b);return o?ER_DT[o.typ]||'Invoice':ER_DT[b.typ]};
+function erPruef(b,o){const F=[],W=[],f=S().firma,fx=fixAktiv(b)||{},a=erAdr(b),s=summen(b),Z=erZeilen(b,s),dt=erDT(b),ref=pT(o.ref),bund=o.art==='bund';
+  if(!b.fest)F.push('Der Beleg ist noch nicht abgeschlossen.');
+  if(b.typ==='GS'&&b.stornoVon&&!erSto(b))F.push('Der stornierte Beleg wurde nicht gefunden.');
+  const fe=[[fx.name||f.name,'Firmenname'],[f.strasse,'Straße'],[f.plz,'PLZ'],[f.ort,'Ort'],[f.uid,'UID-Nr.'],[fx.mail||f.mail,'E-Mail'],[f.fn,'Firmenbuch-Nr.'],[f.gericht,'Firmenbuchgericht']].filter(x=>!pT(x[0])).map(x=>x[1]);
+  if(fe.length)F.push(`Firmendaten fehlen (Einstellungen → Firma): ${fe.join(', ')}.`);
+  if(dt!=='CreditMemo'||erSto(b)){const i=erIBAN(f.iban);if(!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(i))F.push('IBAN fehlt oder ist ungültig (Einstellungen → Firma).');if(pT(f.bic)&&!/^[0-9A-Za-z]{8}([0-9A-Za-z]{3})?$/.test(pT(f.bic)))W.push('BIC ist ungültig und wird weggelassen.')}
+  if(!ref)F.push('Auftragsreferenz fehlt (vom Auftraggeber, z. B. Bestellnummer).');else if(bund&&!erBund(ref))F.push('Auftragsreferenz des Bundes: 10-stellige Bestellnummer (z. B. 4700000001), Einkäufergruppe (3 Zeichen, z. B. Z01) oder Einkäufergruppe:Referenz (z. B. Z01:111599).');
+  else if(ref.length>255)F.push('Auftragsreferenz ist zu lang.');
+  if(bund&&!pT(o.lfNr))F.push('Lieferantennummer fehlt (vergibt die beauftragende Bundesdienststelle).');else if(bund&&!/^\d{8}$/.test(pT(o.lfNr)))W.push('Die Lieferantennummer des Bundes ist normalerweise 8-stellig (z. B. 50012345).');
+  const ae=[[a?.name,'Name'],[a?.plz,'PLZ'],[a?.ort,'Ort']].filter(x=>!pT(x[0])).map(x=>x[1]);if(ae.length)F.push(`Adresse des Kunden unvollständig: ${ae.join(', ')}.`);
+  if(a?.land&&!erLand(a.land))W.push(`Land „${a.land}“ ist nicht bekannt, der Ländercode wird weggelassen.`);
+  if(!Z.length)F.push('Der Beleg hat keine verrechenbaren Positionen.');if(Z.length>999)F.push(`Höchstens 999 Zeilen erlaubt (hier ${Z.length}).`);
+  for(const z of Z){const n=z.nr||z.bez;
+    if(erDez(z.menge)>4)F.push(`Position ${n}: Menge mit mehr als 4 Nachkommastellen.`);
+    if(erDez(z.ep)>4)F.push(`Position ${n}: Einzelpreis mit mehr als 4 Nachkommastellen.`);
+    else if(z.pe>1&&erDez(z.ep/z.pe)>4&&erDez(z.menge/z.pe)>4)F.push(`Position ${n}: Preis je ${z.pe} lässt sich für den Bund nicht genau umrechnen (mehr als 4 Nachkommastellen).`);
+    if(erBest(o)&&!/^\d+$/.test(pT(o.pos?.[z.k])))F.push(`Position ${n}: Bestellpositionsnummer fehlt (nur Ziffern).`);
+    if(!z.bez&&!z.txt)W.push(`Position ${n}: ohne Bezeichnung.`)}
+  if(dt!=='CreditMemo'&&+b.zahlungsziel>999)F.push('Zahlungsziel darf höchstens 999 Tage betragen.');
+  if(erLeist(b).ers)W.push('Kein Leistungsdatum im Beleg: das Rechnungsdatum gilt als Leistungsdatum.');
+  if(dt!=='CreditMemo'&&(+b.skonto>=100||+b.skonto<0))W.push('Skonto wird weggelassen (muss zwischen 0 und 100 % liegen).');
+  return{f:[...new Set(F)],w:[...new Set(W)]}}
+function erXML(b,o){const s=summen(b),f=S().firma,fx=fixAktiv(b)||{},a=erAdr(b)||{},k=kontakt(b.kontaktId)||{},Z=erZeilen(b,s),dt=erDT(b),sto=erSto(b),ref=pT(o.ref);
+  const E=(t,v,at='')=>pT(v)===''?'':`<${t}${at}>${erX(pT(v))}</${t}>`,L=x=>{const c=erLand(x||'Österreich');return`<Country${c?` CountryCode="${c}"`:''}>${erX(pT(x)||'Österreich')}</Country>`};
+  const sg=dt==='CreditMemo'&&!sto&&s.brutto<0?-1:1;if(sg<0)for(const z of Z){z.menge=-z.menge;z.basis=-z.basis;z.gp=-z.gp} // Gutschrift: im Beleg negativ, als CreditMemo positiv
+  const st=(b.typ==='SR'?s.steuernEff:s.steuern).map(t=>({...t,basis:sg*t.basis,betrag:sg*t.betrag})),gross=r2(sum(st,x=>x.basis)+sum(st,x=>x.betrag)),pay=sg*(b.typ==='SR'?s.zahlbar:s.brutto),ld=erLeist(b),kat=c=>{const d=stDef(b,c);return[erKat(c,d.satz),+d.satz||0,pT(d.hinweis)]};
+  const rel=[];if(b.typ==='SR')for(const x of s.abz||[])rel.push(x);else if(b.typ==='GS'&&!sto&&beleg(b.vorgaengerId)&&T[beleg(b.vorgaengerId).typ].re)rel.push(beleg(b.vorgaengerId));
+  const zl=Z.map((z,i)=>{const[c,satz]=kat(z.st),d=r2(z.basis-z.gp);return`<ListLineItem><PositionNumber>${i+1}</PositionNumber>${E('Description',z.bez||z.txt.split('\n')[0]||'Position')}${z.bez&&z.txt?E('Description',z.txt.slice(0,4000)):''}${z.an?E('ArticleNumber',z.an):''}
+<Quantity Unit="${erX(z.einh)}">${erN4(z.menge)}</Quantity><UnitPrice${z.pe>1?` BaseQuantity="${z.pe}"`:''}>${erN4(z.ep)}</UnitPrice>${Math.abs(d)>=0.005&&z.rab?`<ReductionAndSurchargeListLineItemDetails><${z.rab>0?'Reduction':'Surcharge'}ListLineItem><BaseAmount>${erN(z.basis)}</BaseAmount><Percentage>${erN(Math.abs(z.rab))}</Percentage><Amount>${erN(Math.abs(d))}</Amount></${z.rab>0?'Reduction':'Surcharge'}ListLineItem></ReductionAndSurchargeListLineItemDetails>`:''}${erBest(o)?`<InvoiceRecipientsOrderReference>${E('OrderID',ref)}${E('OrderPositionNumber',o.pos?.[z.k])}</InvoiceRecipientsOrderReference>`:''}
+<TaxItem><TaxableAmount>${erN(z.gp)}</TaxableAmount><TaxPercent TaxCategoryCode="${c}">${erN(satz)}</TaxPercent></TaxItem><LineItemAmount>${erN(z.gp)}</LineItemAmount></ListLineItem>`}).join('\n');
+  const ohneZ=dt==='CreditMemo'&&!sto,iban=erIBAN(f.iban),bic=pT(f.bic).replace(/\s+/g,''),bez=[b.betreff,b.bezug].map(pT).filter(Boolean).join(' – ');
+  return`<?xml version="1.0" encoding="UTF-8"?>
+<Invoice xmlns="http://www.ebinterface.at/schema/6p1/" GeneratingSystem="ERP-Lite" DocumentType="${dt}" InvoiceCurrency="EUR" DocumentTitle="${erX(`${T[b.typ].bez} ${b.nr}`)}" Language="de">
+${E('InvoiceNumber',b.nr)}${E('InvoiceDate',b.datum)}
+${sto?`<CancelledOriginalDocument>${E('InvoiceNumber',sto.nr)}${E('InvoiceDate',sto.datum)}${E('DocumentType',ER_DT[sto.typ])}</CancelledOriginalDocument>`:''}${rel.map(x=>`<RelatedDocument>${E('InvoiceNumber',x.nr)}${E('InvoiceDate',x.datum)}${E('DocumentType',ER_DT[x.typ])}</RelatedDocument>`).join('')}
+<Delivery>${ld.von?`<Period><FromDate>${ld.von}</FromDate><ToDate>${ld.bis}</ToDate></Period>`:`<Date>${ld.am}</Date>`}</Delivery>
+<Biller>${E('VATIdentificationNumber',pT(f.uid).replace(/\s+/g,''))}${E('FurtherIdentification',f.ort,' IdentificationType="FS"')}${E('FurtherIdentification',f.fn,' IdentificationType="FN"')}${E('FurtherIdentification',f.gericht,' IdentificationType="FBG"')}
+<Address>${E('Name',fx.name||f.name)}${E('Street',f.strasse)}${E('Town',f.ort)}${E('ZIP',erPlz(f.plz))}${L(f.land)}${E('Phone',fx.tel||f.tel)}${E('Email',fx.mail||f.mail)}</Address>${E('InvoiceRecipientsBillerID',o.lfNr)}</Biller>
+<InvoiceRecipient>${E('VATIdentificationNumber',pT(a.uid).replace(/\s+/g,'')||'00000000')}<OrderReference>${E('OrderID',ref)}</OrderReference>
+<Address>${E('Name',a.name)}${E('Street',a.strasse)}${E('Town',a.ort)}${E('ZIP',erPlz(a.plz))}${L(a.land)}${E('Email',k.email)}</Address>${E('BillersInvoiceRecipientID',a.nr)}</InvoiceRecipient>
+<Details>${E('HeaderDescription',bez)}<ItemList>
+${zl}
+</ItemList></Details>
+<Tax>${st.map(t=>{const[c,satz,h]=kat(t.code);return`<TaxItem><TaxableAmount>${erN(t.basis)}</TaxableAmount><TaxPercent TaxCategoryCode="${c}">${erN(satz)}</TaxPercent><TaxAmount>${erN(t.betrag)}</TaxAmount>${c!=='S'?E('Comment',h||t.bez):''}</TaxItem>`}).join('')}</Tax>
+<TotalGrossAmount>${erN(gross)}</TotalGrossAmount><PayableAmount>${erN(pay)}</PayableAmount>
+<PaymentMethod>${ohneZ?'<NoPayment/>':`<UniversalBankTransaction><BeneficiaryAccount>${/^[0-9A-Za-z]{8}([0-9A-Za-z]{3})?$/.test(bic)?E('BIC',bic.toUpperCase()):''}${E('IBAN',iban)}${E('BankAccountOwner',fx.name||f.name)}</BeneficiaryAccount>${E('PaymentReference',String(b.nr).slice(0,35))}</UniversalBankTransaction>`}</PaymentMethod>
+${ohneZ?'':`<PaymentConditions>${E('DueDate',addDays(b.datum,Math.min(+b.zahlungsziel||0,999)))}${+b.skonto>0&&+b.skonto<100?`<Discount><PaymentDate>${addDays(b.datum,+b.skontoTage||0)}</PaymentDate><Percentage>${erN(b.skonto)}</Percentage></Discount>`:''}</PaymentConditions>`}
+</Invoice>
+`}
+const erName=b=>pdfName(b).replace(/\.pdf$/i,'')+'_ebInterface.xml';
+async function erAusgabe(b){if(!b?.fest||!RE_V.includes(b.typ)||!erw('eRechnung'))return;const k=kontakt(b.kontaktId),e=b.erech||{};
+  const o=await formDialog({titel:'E-Rechnung (ebInterface 6.1)',ok:'Prüfen und speichern',felder:[
+    {typ:'hinweis',l:`${esc(T[b.typ].bez)} ${esc(b.nr)} · ${esc(erAdr(b)?.name||kName(b.kontaktId))}. Die Datei lädst du im Unternehmensserviceportal bei e-rechnung.gv.at hoch, das PDF dort mit „Anlagen hinzufügen“.`},
+    {k:'art',l:'Empfänger',wert:e.art||k?.eRech||'bund',opts:ER_ART.slice(1),neu:1},
+    {k:'ref',l:'Auftragsreferenz',wert:e.ref||erRef(b),pflicht:true,ph:'z. B. 4700000001 oder Z01:111599',neu:1},
+    {k:'lfNr',l:'Lieferantennummer',wert:e.lfNr||k?.lfNrKunde||'',ph:'Bund: 8-stellig, z. B. 50012345',neu:1},
+    {k:'pdf',l:'PDF als Beilage mitspeichern',typ:'checkbox',wert:e.pdf!==false,neu:1}]});
+  if(!o)return;o.ref=pT(o.ref);o.lfNr=pT(o.lfNr);o.pos={...(e.pos||{})};
+  if(erBest(o)){const Z=erZeilen(b);const r=await formDialog({titel:'Bestellpositionen des Bundes',ok:'Weiter',scroll:true,felder:[{typ:'hinweis',l:`Zur Bestellnummer ${esc(o.ref)} braucht jede Zeile die Bestellpositionsnummer aus der Bestellung (nur Ziffern, z. B. 10, 20).`},
+      ...Z.map((z,i)=>({k:'p'+i,l:esc(`${z.nr?z.nr+' ':''}${String(z.bez||z.txt).slice(0,40)}`),wert:o.pos[z.k]??'',pflicht:true,im:'numeric',cls:'w2',neu:1}))]});
+    if(!r)return;Z.forEach((z,i)=>o.pos[z.k]=pT(r['p'+i]))}
+  const P=erPruef(b,o),li=L=>`<ul style="margin:6px 0 0 18px;padding:0">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  if(P.f.length){await dialog({titel:'E-Rechnung nicht möglich',html:`<p>Bitte zuerst ergänzen:</p>${li(P.f)}${P.w.length?`<p class="mut" style="margin-top:10px">Hinweise:</p>${li(P.w)}`:''}`,ok:'OK'});return}
+  if(P.w.length&&!await dialog({titel:'E-Rechnung: Hinweise',html:li(P.w),ok:'Trotzdem speichern'}))return;
+  b.erech={art:o.art,ref:o.ref,lfNr:o.lfNr,...(erBest(o)?{pos:o.pos}:{}),pdf:!!o.pdf};
+  if(k&&!k.eRech)k.eRech=o.art;if(k&&o.lfNr&&!pT(k.lfNrKunde))k.lfNrKunde=o.lfNr;
+  log('E-Rechnung',`${T[b.typ].bez} ${b.nr} als ebInterface 6.1 (Auftragsreferenz ${o.ref})`);commit();
+  const bl=new Blob([erXML(b,o)],{type:'application/xml'}),n=erName(b);
+  if(erw('archiv')&&STORE.art!=='cache')try{const p=archivPfad(b).replace(/\.pdf$/i,'_ebInterface.xml');if(!await STORE.exists(p))await STORE.putFile(p,bl)}catch(x){console.warn('Archiv E-Rechnung',x)}
+  if(pdfTeilenOk()){if(await pdfTeilen(new File([bl],n,{type:'application/xml'}))===false)return}else dl(bl,n);
+  if(o.pdf)await belegPDF(b);render()}
+{const kb0=kbBelegFeld;kbBelegFeld=(b,dis)=>{const h=kb0(b,dis);if(!erw('eRechnung')||!b||T[b.typ]?.b!=='V'||!(kontakt(b.kontaktId)?.eRech||pT(b.auftragsRef)))return h;const r=pT(b.auftragsRef)?'':erRef(b);
+  return h+`<div class="row"><label>Auftragsreferenz (E-Rechnung)<input data-h="auftragsRef" value="${esc(b.auftragsRef||'')}" ${dis} placeholder="${esc(r||'z. B. 4700000001 oder Z01:111599')}" title="Vom öffentlichen Auftraggeber vorgegeben (Bestellnummer bzw. Einkäufergruppe). Leer = aus dem Vorgängerbeleg."></label></div>`}}
+{const v0=V.kontakt;V.kontakt=id=>{const h=v0(id),k=kontakt(id);if(!k||!erw('eRechnung')||k.typ==='L')return h;const a=f=>`data-o="k" data-id="${k.id}" data-f="${f}"`;
+  const inh=`<div class="card">${kmp()?'':'<h2>E-Rechnung</h2>'}<div class="row"><label>E-Rechnung<select ${a('eRech')}>${ER_ART.map(([v,l])=>opt(v,l,k.eRech||'')).join('')}</select></label><label>Lieferantennummer beim Kunden<input ${a('lfNrKunde')} value="${esc(k.lfNrKunde||'')}" placeholder="vom Auftraggeber vergeben"></label></div></div>`;
+  return h+(kmp()?akk('k-erech','E-Rechnung',inh,{offen:!!k.eRech,zusatz:k.eRech?'ja':''}):inh)}}
+{const m0=MENUE.beleg;MENUE.beleg=el=>{const L=m0(el),b=curBeleg();if(!erw('eRechnung')||!b?.fest||!RE_V.includes(b.typ))return L;const i=L.findIndex(x=>x&&x.act==='pdfdl');
+  L.splice(i<0?L.length:i+1,0,{l:'E-Rechnung (XML) …',ic:'🧾',act:'erech',titel:'E-Rechnung im Format ebInterface für e-rechnung.gv.at speichern'});return L}}
+{const v0=V.beleg;V.beleg=id=>{const h=v0(id),b=beleg(id);if(!erw('eRechnung')||!b?.fest||!RE_V.includes(b.typ))return h;
+  return h.replace(/(<button data-act="pdfdl"[^>]*>[^<]*<\/button>)/,'$1<button data-act="erech" title="E-Rechnung im Format ebInterface für e-rechnung.gv.at speichern">E-Rechnung …</button>')}}
+queueMicrotask(()=>Object.assign(ACT,{erech:()=>erAusgabe(curBeleg())}));
 start();
 </script>
 </body>
